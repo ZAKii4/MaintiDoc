@@ -84,6 +84,18 @@ uv run streamlit run maintidoc/app.py --server.address localhost
 
 Ouvre <http://localhost:8501>. Garde `--server.address localhost` : sans cette option, Streamlit est accessible aux autres machines du réseau.
 
+### Lancer le service de maintenance fictif
+
+Il sert aux historiques et aux tickets. Crée d'abord `.env` avec un secret :
+
+```bash
+cp .env.example .env
+python3 -c "import secrets; print('MAINTIDOC_SECRET=' + secrets.token_urlsafe(48))" >> .env
+uv run python -m maintenance.serveur
+```
+
+Laisse-le tourner, puis demande dans l'interface : « Le voyant orange du GH-03 est allumé, prépare un ticket. » Rien n'est créé avant ton clic sur « Approuver ». Les données sont fictives. Voir [le rapport de l'étape 3](docs/RAPPORT_ETAPE3.md).
+
 ### Lancer les tests
 
 ```bash
@@ -131,6 +143,8 @@ Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles
 | `fusion.py`, `reranker.py` | Réunion des résultats par rang, puis reclassement |
 | `photo.py`, `uploads.py` | Analyse d'une photo, contrôle des images reçues |
 | `agent.py`, `schemas.py` | Agent, outils et sortie structurée |
+| `workflow.py`, `mcp_client.py` | Graphe LangGraph avec approbation, client MCP |
+| `maintenance/` | Serveur MCP fictif, droits et jetons |
 | `app.py` | Interface |
 | `evaluation/` | Jeux de questions, mesures, entraînement du reranker |
 
