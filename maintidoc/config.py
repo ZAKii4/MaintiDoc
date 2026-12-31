@@ -22,7 +22,7 @@ OLLAMA_BASE_URL: str = os.getenv("MAINTIDOC_OLLAMA_URL", "http://localhost:11434
 # Modèles
 LLM_MODEL: str = os.getenv("MAINTIDOC_LLM_MODEL", "qwen3:8b")
 VLM_MODEL: str = os.getenv("MAINTIDOC_VLM_MODEL", "qwen2.5vl:3b")
-TEXT_EMBED_MODEL: str = os.getenv("MAINTIDOC_EMBED_MODEL", "mxbai-embed-large")
+TEXT_EMBED_MODEL: str = os.getenv("MAINTIDOC_EMBED_MODEL", "bge-m3")
 TEXT_EMBED_DIM: int = 1024
 # Consigne ajoutée aux requêtes ; bge-m3 n'en utilise pas
 QUERY_INSTRUCTIONS: dict[str, str] = {
