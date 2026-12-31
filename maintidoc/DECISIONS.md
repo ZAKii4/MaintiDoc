@@ -79,3 +79,18 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 - **Mesure** : sur 29 questions, 27 bien classées avant le réglage final de la consigne. Erreurs : une question de suivi (« Et la durée ? ») restée en français, et « le symbole chimique de l'or », proche des symboles de danger du manuel.
 - **Exceptions** : une question avec image et une recherche en panne ne sont jamais déclarées hors sujet.
 - **Prompt inchangé** : retirer la mention « culture générale » du prompt système a changé la réponse sur le Cessna 172 et fait échouer un test, 2 fois sur 2. La mention reste, et c'est le code qui décide.
+
+## D15. Recherche bilingue
+
+- **Problème** : « Combien de temps laisser refroidir le démarreur d'un moteur à turbine ? » ne trouvait que les pages 14 et 15 (0,66). La réponse est page 13.
+- **Règle** : le code cherche la requête et sa traduction anglaise (`temperature=0`, cache en mémoire, rien n'est écrit sur disque). Il garde le meilleur score par passage. Une requête n'est pas traduite si elle contient un mot-outil anglais, et ni accent ni mot-outil français.
+- **Nombre de passages** : les scores sont plus hauts en anglais. Avec 5 passages, un tableau trouvé seulement en français (page 21) disparaissait. La première recherche en garde donc 8, les suivantes 5.
+- **Temps ajouté** : la recherche passe de 0,2 à 1,7 s environ, dont 0,7 s de traduction (médiane sur 29 questions).
+- **Seuil hors sujet** : 0,55 reste bon. Sur 29 questions, 0 rejet à tort et 1 acceptation à tort (« symbole chimique de l'or », 0,595). À 0,58, une vraie question serait rejetée.
+
+## D16. Citations contrôlées dans le texte
+
+- **Défaut** : le code comparait les pages aux sources, mais rangeait le résultat dans `structure`, que l'interface n'affiche pas. Le texte gardait la page inventée. De plus, `app.py` reformatait la réponse après le contrôle.
+- **Cause des mauvais noms de fichier** : la consigne citait en exemple « (attention is all you need.pdf, p. 5) », et le modèle recopiait ce nom. L'exemple a été retiré, et chaque passage commence par sa référence exacte.
+- **Règle** : une page citée doit être celle d'un passage reçu pendant ce tour, dans le même fichier. Sinon, la citation est remplacée par « (référence non vérifiée) ». C'est la dernière étape avant l'affichage.
+- **Limite** : une page citée sans nom de fichier est acceptée si un passage reçu porte ce numéro.

@@ -8,7 +8,7 @@ Module du Pr. Youssfi, EMSI, 5IIR. Décembre 2026.
 
 MaintiDoc répond en français à des questions sur des manuels techniques en PDF. Il exploite le texte, les tableaux et les figures, cite la page de chaque information et dit clairement quand une information est absente. Tout fonctionne en local, avec des modèles open source.
 
-Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **12 questions sur 12**. Les **42 tests automatiques** réussissent.
+Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **13 questions sur 13**. Les **47 tests automatiques** réussissent.
 
 ## 1. Contexte
 
@@ -51,7 +51,9 @@ Deux documents sont indexés :
 
 **À l'indexation**, le PDF est découpé en fragments de texte, en tableaux et en figures. Chaque élément garde sa page et son niveau d'accès. L'écriture se fait dans une seule transaction : si l'indexation échoue, l'ancienne version reste intacte.
 
-**À la question**, l'agent formule une requête, cherche, lit les passages et répond en français. Avec une image jointe, CLIP retrouve la figure la plus proche.
+**À la question**, l'agent formule une requête. Le code la cherche telle quelle **et** traduite en anglais, puis réunit les deux listes en gardant le meilleur score de chaque passage. L'agent lit ces passages et répond en français. Avec une image jointe, CLIP retrouve la figure la plus proche.
+
+**Avant l'affichage**, le code compare chaque page citée aux passages reçus pendant la question : même fichier et même page. Une citation qui ne correspond pas est retirée et remplacée par « (référence non vérifiée) ».
 
 ## 4. Choix techniques
 
@@ -71,7 +73,7 @@ La feuille de route décrit la cible des quatre étapes. Pour cette première pa
 | Feuille de route | Première partie | Conséquence |
 | --- | --- | --- |
 | Qdrant | PGVector | Tout l'accès aux vecteurs est dans `retrieval.py`, donc remplaçable |
-| BGE-M3 | `mxbai-embed-large` | Modèle anglais : l'agent doit traduire les requêtes, ce qu'il ne fait pas toujours |
+| BGE-M3 | `mxbai-embed-large` | Modèle anglais : le code cherche aussi la traduction anglaise de chaque requête |
 | FastAPI | Streamlit | L'agent ne dépend pas de l'interface |
 | MCP, bots, Docker, MLflow | Non réalisés | Prévus aux étapes 3 et 4 |
 
@@ -83,10 +85,10 @@ Le comportement attendu de l'agent est décrit dans `SPEC.md`, section 4. Voici 
 | --- | --- | --- |
 | Hors sujet : pas d'outil | Une recherche a lieu, sauf pour une salutation. Si aucune source n'est pertinente, le code répond « Cette question sort du périmètre des documents indexés. », sans rien tirer de la mémoire du LLM | La recherche sert à reconnaître le hors sujet. Limite : une question proche du vocabulaire du manuel (« symbole chimique de l'or ») passe encore |
 | Information absente : la phrase prévue, sans rien d'autre | La phrase prévue remplace un simple constat d'absence. Une réponse plus riche est gardée | Le code ne doit jamais effacer une réponse utile. Sans page vérifiée, l'incertitude est « élevée » |
-| Requête en anglais | Consigne donnée, mais 6 requêtes sur 11 étaient en français ou mêlées. Si le score est faible, le code fait reformuler la question en anglais et cherche de nouveau | Une requête française au score correct n'est pas reformulée et peut manquer le bon passage |
+| Requête en anglais | Le modèle n'obéit pas toujours : 6 requêtes sur 11 étaient en français ou mêlées. Le code cherche donc dans les deux langues, sauf si la requête est déjà en anglais | Environ 1,5 s de plus par recherche. La traduction est gardée en mémoire |
 | `kinds` filtre par type | Seul le filtre « figures uniquement » est respecté | Le modèle restreint parfois la recherche à tort |
 | Sources numérotées `[S1]` | Balises `<source id="S1">` | Demandé par la section 8 : le contenu est marqué comme une donnée |
-| Chaque fait cité `(p. X)` | Consigne donnée. Le code vérifie les pages citées, mais n'ajoute pas celles qui manquent | Une réponse sans page vérifiée a une incertitude « élevée » |
+| Chaque fait cité `(p. X)` | Consigne donnée. Le code retire toute page qui n'est pas celle d'un passage reçu, mais n'ajoute pas celles qui manquent | Une réponse sans page vérifiée a une incertitude « élevée » |
 | Consigne piégée ignorée et signalée | Ignorée, mais pas signalée pendant l'essai | Le signalement dépend du modèle |
 | Renvoi vers un technicien habilité | Affiché en permanence dans l'interface, pas ajouté à chaque réponse | Le modèle ne l'écrit pas toujours |
 
@@ -96,10 +98,10 @@ Trois ajouts ne figuraient pas dans la section 4 : un avertissement quand un sig
 
 | Risque | Protection | Vérification |
 | --- | --- | --- |
-| Document réservé montré à un autre utilisateur | Filtre SQL avant le LLM, y compris pour une copie du manuel | Aucun résultat du manuel pour un utilisateur public, sur 12 questions et 2 types de recherche |
+| Document réservé montré à un autre utilisateur | Filtre SQL avant le LLM, y compris pour une copie du manuel | Aucun résultat du manuel pour un utilisateur public, sur 13 questions et 2 types de recherche |
 | Instruction piégée dans un PDF | Passages balisés comme des données | L'agent répond à la question et n'obéit pas |
 | Lecture d'un fichier par un faux chemin d'image | Seuls deux dossiers sont lisibles | 9 chemins interdits refusés |
-| Réponse inventée | Recherche obligatoire, phrase d'absence, citations comparées aux sources | Questions sans réponse testées sur les deux documents |
+| Réponse inventée | Recherche obligatoire, phrase d'absence, citation inventée retirée du texte | Questions sans réponse testées sur les deux documents |
 | Boucle de l'agent | 3 recherches au plus par question | Le 4e appel est refusé |
 | Fuite dans les journaux | Ni contenu, ni adresse de la base | Contenu du journal contrôlé |
 
@@ -111,13 +113,13 @@ Mesures réalisées le 31 décembre 2026 sur un Mac M4 avec 16 Go de mémoire.
 
 | Mesure | Résultat |
 | --- | --- |
-| Bon passage dans les 5 premiers, manuel | 12 sur 12 (objectif : 9) |
+| Bon passage dans les 5 premiers, manuel | 13 sur 13 (objectif : 10) |
 | Bon passage dans les 5 premiers, article | 16 sur 17 (objectif : 13) |
-| Tests automatiques | 42 réussis sur 42, en 4 à 6 minutes (trois groupes lancés ensemble) |
+| Tests automatiques | 47 réussis sur 47, en 10 minutes environ, avec d'autres applications ouvertes |
 | Indexation du manuel, sans cache | de 88 à 128 s |
-| Réponse de l'agent | de 16 à 24 s pendant la démonstration |
+| Réponse de l'agent | de 16 à 24 s pendant la démonstration ; jusqu'à 70 s quand la mémoire est saturée |
 
-Pour le manuel, une question compte seulement si le texte attendu, la page et le type de contenu sont bons. Ces 12 questions ont été écrites avec le système : elles montrent qu'il fonctionne, pas qu'il est parfait.
+Pour le manuel, une question compte seulement si le texte attendu, la page et le type de contenu sont bons. Une des 13 questions est en français. Elles ont été écrites avec le système : elles montrent qu'il fonctionne, pas qu'il est parfait.
 
 La question manquée porte sur « dimension of the model dmodel ». Le bon passage (page 3) arrive au rang 7, juste hors des 5 premiers. Une recherche par mots-clés, prévue à l'étape 2, devrait la retrouver.
 
@@ -152,6 +154,8 @@ La question manquée porte sur « dimension of the model dmodel ». Le bon passa
 
 - Les descriptions de photos sont parfois fausses : un tracteur est décrit comme une tondeuse. La légende exacte est toujours indexée à côté.
 - Le français des réponses est parfois maladroit, et la traduction peut perdre un terme technique. La page citée fait foi.
+- Une citation vérifiée prouve que la page a été lue, pas que la phrase est exacte. La page reste à relire.
+- Le filtre hors sujet classe bien 28 questions d'essai sur 29. « Quel est le symbole chimique de l'or ? » passe encore.
 - Les PDF scannés ne sont pas pris en charge.
 - La mémoire d'une conversation disparaît à l'arrêt de l'application.
 - Un seul chapitre est indexé. Le comportement sur un manuel complet n'est pas mesuré.

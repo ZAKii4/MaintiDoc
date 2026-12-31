@@ -11,7 +11,12 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from maintidoc import agent
-from maintidoc.schemas import structure_answer
+from maintidoc.schemas import UNVERIFIED, check_citations, structure_answer
+
+
+@pytest.fixture(autouse=True)
+def _empty_translation_cache() -> None:
+    agent._translate.cache_clear()
 
 
 def _run(messages: list, *answers: AIMessage) -> tuple[AIMessage, int]:
@@ -58,6 +63,7 @@ def test_absence_sentence_is_normalized_without_hiding_an_answer() -> None:
     for text in (
         "Le couple de serrage du Cessna 172 n'est pas mentionné dans les documents indexés.",
         "Cette information ne figure pas dans le manuel",
+        "Le couple du Cessna 172 n'est pas mentionné dans le document consulté.",
     ):
         assert agent._normalize_absence(text, question) == agent.ABSENT_ANSWER
     for text in (
@@ -227,13 +233,15 @@ def test_relevant_question_is_not_declared_off_topic(monkeypatch: pytest.MonkeyP
         [final, final, "metal fire extinguisher", final],
     )
     assert (result["reponse"], result["sources"][0]["score"]) == (final, 0.74)
-    # Un bon score suffit : pas de reformulation
-    result, _, queries = _ask_scripted(monkeypatch, question, {question: 0.7}, [final, final, final])
-    assert (result["reponse"], queries) == (final, [question])
+    # Même question : la traduction vient du cache, sans nouvel appel au LLM
+    result, _, queries = _ask_scripted(
+        monkeypatch, question, {question: 0.45, "metal fire extinguisher": 0.74}, [final, final, final]
+    )
+    assert (result["reponse"], queries) == (final, [question, "metal fire extinguisher"])
 
 
 def test_question_with_an_image_is_never_off_topic(monkeypatch: pytest.MonkeyPatch) -> None:
-    call = {"name": "search_document", "args": {"query": "x"}, "id": "1"}
+    call = {"name": "search_document", "args": {"query": "photo of the valve"}, "id": "1"}
     script = iter([AIMessage(content="", tool_calls=[call]), AIMessage(content="Une vanne.")])
     monkeypatch.setattr(agent, "_chat_model", lambda: _ScriptedLLM(messages=script))
     monkeypatch.setattr(
@@ -245,3 +253,91 @@ def test_question_with_an_image_is_never_off_topic(monkeypatch: pytest.MonkeyPat
         "Que montre cette photo ?", thread_id="i", image_path="photo.png", agent_graph=agent.build_agent()
     )
     assert result["reponse"] == "Une vanne."
+
+
+def test_only_queries_surely_in_english_are_not_translated() -> None:
+    for query in ("how long to let the starter cool down", "color of aviation gasoline grade 100LL"):
+        assert agent._is_english(query), query
+    for query in (
+        "Combien de temps laisser refroidir le démarreur ?",
+        "refroidir le starter of engine",
+        "pression nominale pompe hydraulique HX-500",
+        "extincteur feu métal",
+    ):
+        assert not agent._is_english(query), query
+
+
+def test_bilingual_search_keeps_the_best_score_of_each_passage(monkeypatch: pytest.MonkeyPatch) -> None:
+    found = {
+        "refroidir le démarreur": [("p15", 0.66), ("p14", 0.63), ("p13", 0.50)],
+        "cooling the starter": [("p13", 0.80), ("p16", 0.64), ("p14", 0.60)],
+    }
+    levels: list[str] = []
+
+    def search(query: str, user_level: str, **_kwargs: object) -> list[dict]:
+        levels.append(user_level)
+        return [{"id": name, "score": score} for name, score in found[query]]
+
+    script = iter([AIMessage(content='"cooling the starter"\n')])
+    monkeypatch.setattr(agent, "_chat_model", lambda: _ScriptedLLM(messages=script))
+    monkeypatch.setattr(agent.retrieval, "search_text", search)
+    for _ in range(2):  # le second passage utilise le cache : le LLM simulé n'a qu'une réponse
+        english, results = agent.search_bilingual("refroidir le démarreur", k=3, user_level="public")
+        assert english == "cooling the starter"
+        assert [(r["id"], r["score"]) for r in results] == [("p13", 0.80), ("p15", 0.66), ("p16", 0.64)]
+    # Une requête en anglais n'est ni traduite ni cherchée deux fois
+    assert agent.search_bilingual("cooling the starter", user_level="public")[0] == "cooling the starter"
+    assert levels == ["public"] * 5
+
+
+def test_invented_page_is_removed_from_the_final_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le LLM simulé cite une page inventée, puis un autre fichier, puis la vraie source."""
+    query = "how to cool the starter"
+    for cited, expected in (
+        ("(m.pdf, p. 99)", UNVERIFIED),
+        ("(attention is all you need.pdf, p. 3)", UNVERIFIED),
+        ("$(m.pdf, p.\\ 99)$", UNVERIFIED),
+        ('<source document="m.pdf" page="99">Voir.</source>', f"Voir. {UNVERIFIED}"),
+        ("(m.pdf, p. 3)", "(m.pdf, p. 3)"),
+        ('(<source id="S1" document="m.pdf" page="3" kind="texte">)', "(m.pdf, p. 3)"),
+        ('<source Reference="(m.pdf, p. 3)"/>', "(m.pdf, p. 3)"),
+        ('(<source document="m.pdf" page="99"/>)', UNVERIFIED),
+    ):
+        final = f"Attendre 3 à 5 minutes {cited}."
+        result, _, _ = _ask_scripted(monkeypatch, query, {query: 0.8}, [final, final, final])
+        assert result["reponse"] == f"Attendre 3 à 5 minutes {expected}."
+        assert result["structure"].reponse == result["reponse"]
+        assert result["structure"].incertitude == ("élevée" if UNVERIFIED in expected else "faible")
+
+
+def test_every_way_of_citing_a_page_is_checked() -> None:
+    sources = [
+        {"filename": "mon manuel.pdf", "page": 13},
+        {"filename": "mon manuel.pdf", "page": 14},
+        {"filename": "note (1).pdf", "page": 2},
+    ]
+    for exact in (
+        "A (mon manuel.pdf, p. 13).",
+        "A (voir mon manuel.pdf, p. 13 ; note (1).pdf, p. 2).",
+        "A (mon manuel.pdf, p. 13, p. 14).",
+        "A (mon manuel.pdf, pp. 13-14) et pages 13 et 14.",
+        "D'après la page 13, attendre 3 à 5 minutes (p. 13).",
+        "Voir p. 13 et 3 minutes de repos, 28 pages lues, figure 1-11.",
+        "Attendre 15 minutes.",
+    ):
+        assert check_citations(exact, sources)[0] == exact
+    for wrong, corrected in (
+        ("A (mon manuel.pdf, p. 2).", f"A {UNVERIFIED}."),
+        ("A (note (1).pdf, p. 13).", f"A {UNVERIFIED}."),
+        ("A (guide de vol.pdf, p. 13).", f"A {UNVERIFIED}."),
+        ("A [mon manuel.pdf, page 40].", f"A {UNVERIFIED}."),
+        ("A (p. 40).", f"A {UNVERIFIED}."),
+        ("A (mon manuel.pdf, p. 13, p. 40).", f"A (mon manuel.pdf, p. 13) {UNVERIFIED}."),
+        ("A (mon manuel.pdf, p. 13 ; x.pdf, p. 1).", f"A (mon manuel.pdf, p. 13) {UNVERIFIED}."),
+        ("A (mon manuel.pdf, p. 13-15).", f"A {UNVERIFIED}."),
+        ("A (mon manuel.pdf, p. 13 et 15).", f"A {UNVERIFIED}."),
+        ("Voir le tableau à la page 40.", f"Voir le tableau {UNVERIFIED}."),
+        ("Selon x.pdf, p. 13, il faut attendre.", f"Selon {UNVERIFIED}, il faut attendre."),
+    ):
+        assert check_citations(wrong, sources)[0] == corrected
+    assert check_citations("Bonjour (p. 1).", [])[0] == f"Bonjour {UNVERIFIED}."

@@ -1,4 +1,4 @@
-"""Recherche dans le manuel de la FAA : top 5 sur 12 questions, page attendue et contrôle d'accès."""
+"""Recherche dans le manuel de la FAA : top 5 sur 13 questions, page attendue et contrôle d'accès."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from maintidoc import config, retrieval
+from maintidoc import agent, config, retrieval
 
 QUESTIONS = json.loads(
     (Path(__file__).resolve().parent / "questions_manuel.json").read_text(encoding="utf-8")
@@ -23,18 +23,21 @@ def _flat(text: str) -> str:
 
 
 def test_expected_texts_are_on_the_expected_pages() -> None:
-    assert [q["category"] for q in QUESTIONS] == ["texte"] * 6 + ["tableau"] * 3 + ["figure"] * 3
+    assert [q["category"] for q in QUESTIONS] == ["texte"] * 6 + ["tableau"] * 3 + ["figure"] * 3 + ["texte"]
     with pymupdf.open(config.MANUAL_PDF_PATH) as doc:
         pages = [_flat(page.get_text()) for page in doc]
     missing = [q["id"] for q in QUESTIONS if q["expected_text"] not in pages[q["expected_page"] - 1]]
     assert missing == []
 
 
-def test_benchmark_12_questions_top5() -> None:
-    """Une question est réussie si le bon texte, à la bonne page et du bon type, est dans le top 5."""
-    hits, details = 0, []
+def test_benchmark_13_questions_top5() -> None:
+    """Une question est réussie si le bon texte, à la bonne page et du bon type, est dans le top 5.
+
+    La recherche est celle de l'agent : M13, en français, est aussi cherchée en anglais.
+    """
+    hits, details, ranks = 0, [], {}
     for item in QUESTIONS:
-        results = retrieval.search_text(item["query"], k=5)
+        _, results = agent.search_bilingual(item["query"])
         rank = next(
             (
                 position
@@ -47,10 +50,12 @@ def test_benchmark_12_questions_top5() -> None:
             None,
         )
         hits += rank is not None
+        ranks[item["id"]] = rank
         details.append(f"{item['id']} ({item['category']}): rang={rank} | {item['query']}")
     report = "\n".join([*details, f"Score top 5 : {hits}/{len(QUESTIONS)}"])
     print("\n" + report)
-    assert hits >= 9, report
+    assert hits >= 10, report
+    assert ranks["M13"] is not None, report
 
 
 def test_public_user_never_sees_the_manual() -> None:

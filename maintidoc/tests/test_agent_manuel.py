@@ -35,6 +35,14 @@ def test_table_value() -> None:
     assert re.search(r"p\.\s*21\b", result["reponse"]), result["reponse"]
 
 
+def test_starter_cooling_time() -> None:
+    """La requête française seule ne trouve que les pages 14 et 15 : il faut la recherche bilingue."""
+    result = _ask("Combien de temps laisser refroidir le démarreur d'un moteur à turbine ?")
+    assert re.search(r"\b3\s*(?:à|-|–)\s*5\s*minutes", result["reponse"]), result["reponse"]
+    assert re.search(r"p\.\s*13\b", result["reponse"]), result["reponse"]
+    assert all(citation.verifiee for citation in result["structure"].citations), result["structure"]
+
+
 def test_question_with_manual_figure() -> None:
     with db.get_connection() as conn:
         path = conn.execute(

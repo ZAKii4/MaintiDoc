@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
-import re
 import sys
 import uuid
 from pathlib import Path
@@ -173,29 +172,6 @@ def decimal_fr(value: float, digits: int) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-def clean_answer(text: str) -> str:
-    """Corrige les écarts de format du LLM : balises <source> recopiées et formules mal délimitées."""
-
-    def cite(match: re.Match[str]) -> str:
-        attrs = dict(re.findall(r'(\w+)="([^"]*)"', match.group(1)))
-        body = match.group(2).strip()
-        if "document" not in attrs or f"p. {attrs.get('page')}" in body:
-            return body
-        return f"{body} ({attrs['document']}, p. {attrs.get('page', '?')})"
-
-    def formula(match: re.Match[str]) -> str:
-        body = match.group(1).strip()
-        if ".pdf" in body:  # citation écrite comme une formule
-            return body.replace("\\ ", " ")
-        return f"${body}$" if re.search(r"[=\\_^]", body) else match.group(0)
-
-    text = re.sub(r"<source\b([^>]*)>(.*?)</source>", cite, text, flags=re.DOTALL)
-    text = re.sub(r"</?source\b[^>]*>", "", text)
-    text = re.sub(r"(?<!\$)\$([^$\n]+)\$(?!\$)", formula, text)
-    # Réponse issue de documents non fiables : aucune image distante ne doit être chargée
-    return text.replace("![", "[").strip()
-
-
 def make_excerpt(content: str) -> str:
     """Extrait court en texte brut : une ligne par rangée de tableau, le reste en un paragraphe."""
     excerpt = ""
@@ -334,7 +310,7 @@ def answer(backend: SimpleNamespace, question: str, image_path: Path | None) -> 
             return {"role": "assistant", "error": problem}
     return {
         "role": "assistant",
-        "text": clean_answer(result["reponse"])
+        "text": result["reponse"]
         or "Aucune réponse générée. Reformule ta question.",
         "sources": result["sources"],
         "figures": result["figures"],

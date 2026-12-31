@@ -82,5 +82,12 @@
     "query": "helicopter hand signals to swing the tail",
     "expected_page": 23,
     "expected_text": "Swing tail to right"
+  },
+  {
+    "id": "M13",
+    "category": "texte",
+    "query": "Combien de temps laisser refroidir le démarreur d'un moteur à turbine ?",
+    "expected_page": 13,
+    "expected_text": "Allow a 3- to 5-minute period for cooling the starter"
   }
 ]

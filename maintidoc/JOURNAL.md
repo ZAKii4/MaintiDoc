@@ -53,3 +53,9 @@
 - **Fait** : sans source pertinente, le code répond « Cette question sort du périmètre des documents indexés. » à la place du LLM (D14) ; ligne « Hors sujet » du rapport et PDF à jour.
 - **Preuve** : 3 tests avec LLM simulé et 1 test réel sur la capitale du Maroc ; 42 tests réussis sur 42 en 357 s, en trois groupes simultanés.
 - **Problèmes** : « Quel est le symbole chimique de l'or ? » passe encore le seuil (0,58), et le LLM répond « Au » avec un avertissement.
+
+## Recherche bilingue et citations
+
+- **Fait** : recherche en français et en anglais (D15), citations inventées retirées du texte (D16), question M13 sur le démarreur.
+- **Preuve** : 47 tests réussis sur 47 en 636 s ; test du démarreur réussi 3 fois sur 3 (3 à 5 minutes, p. 13) ; manuel 13/13 ; filtre hors sujet 28/29 avec le seuil de 0,55.
+- **Problèmes** : environ 1,5 s de plus par recherche. Une première version donnait la bonne durée avec un mauvais nom de fichier : l'exemple de la consigne était recopié.
