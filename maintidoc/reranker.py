@@ -13,6 +13,8 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 from maintidoc import config
 
 MAX_TOKENS = 384
+# Sur MPS, chaque nouvelle longueur garde de la mémoire : on arrondit pour n'en avoir que 6
+PAD_STEP = 64
 logger = logging.getLogger(__name__)
 
 
@@ -54,7 +56,7 @@ def score(query: str, passages: list[str], folder: Path) -> list[float]:
     tokenizer, model = load(folder)
     batch = tokenizer(
         [query] * len(passages), passages, padding=True, truncation="only_second",
-        max_length=MAX_TOKENS, return_tensors="pt",
+        max_length=MAX_TOKENS, pad_to_multiple_of=PAD_STEP, return_tensors="pt",
     ).to(model.device)  # fmt: skip
     return torch.sigmoid(model(**batch).logits.squeeze(-1).float()).cpu().tolist()
 
