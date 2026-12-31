@@ -244,11 +244,10 @@ def search_bilingual(
     k: int = 5,
     *,
     user_level: str = config.DEFAULT_USER_ACCESS_LEVEL,
-    keep: int | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Cherche la requête et sa traduction anglaise. Renvoie la version anglaise et les résultats.
 
-    k passages sont cherchés par langue, et keep passages au plus sont gardés (k par défaut).
+    k passages sont cherchés par langue, et les k meilleurs de l'ensemble sont gardés.
     """
     results = retrieval.search_text(query=query, kinds=kinds, k=k, user_level=user_level)
     if _is_english(query):
@@ -257,7 +256,7 @@ def search_bilingual(
     if not english or english.lower() == query.lower():
         return query, results
     translated = retrieval.search_text(query=english, kinds=kinds, k=k, user_level=user_level)
-    return english, _merge(results, translated, k=keep or k)
+    return english, _merge(results, translated, k=k)
 
 
 def _search_relevant(
@@ -269,7 +268,7 @@ def _search_relevant(
     Avec une image fournie, la question ne dit pas le sujet : on ne conclut rien.
     """
     keep = FIRST_SEARCH_PASSAGES if ctx.call_count <= 1 else 5
-    english, results = search_bilingual(query, kinds, user_level=ctx.user_level, keep=keep)
+    english, results = search_bilingual(query, kinds, k=keep, user_level=ctx.user_level)
     question = ctx.question.strip() or query
     if (
         _top_score(results) < RELEVANT_SCORE
