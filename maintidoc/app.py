@@ -6,7 +6,6 @@ Lancement : uv run streamlit run maintidoc/app.py
 from __future__ import annotations
 
 import hashlib
-import io
 import logging
 import sys
 import uuid
@@ -18,7 +17,6 @@ import httpx
 import ollama
 import psycopg
 import streamlit as st
-from PIL import Image
 
 # « streamlit run » ajoute maintidoc/ au chemin d'import, pas la racine du projet
 _ROOT = str(Path(__file__).resolve().parent.parent)
@@ -26,6 +24,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from maintidoc import config  # noqa: E402
+from maintidoc.uploads import InvalidImage, save_query_image  # noqa: E402
 
 logger = logging.getLogger("maintidoc.app")
 
@@ -35,7 +34,6 @@ KIND_LABELS = {
     "description_image": "Description de figure",
     "image": "Figure",
 }
-IMAGE_SUFFIXES = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
 DEFAULT_IMAGE_QUESTION = "Que représente cette image ?"
 EXCERPT_LENGTH = 500
 
@@ -150,17 +148,6 @@ def save_pdf(name: str, data: bytes) -> Path:
     folder = config.UPLOADS_DIR / hashlib.sha256(data).hexdigest()[:16]
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / (Path(name).name or "document.pdf")
-    target.write_bytes(data)
-    return target
-
-
-def save_query_image(data: bytes) -> Path:
-    """Vérifie et enregistre l'image. Le nom simple limite les erreurs de recopie par le LLM."""
-    with Image.open(io.BytesIO(data)) as image:
-        suffix = IMAGE_SUFFIXES[image.format or ""]
-        image.verify()
-    config.UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    target = config.UPLOADS_DIR / f"requete_{hashlib.sha256(data).hexdigest()[:16]}{suffix}"
     target.write_bytes(data)
     return target
 
@@ -390,11 +377,8 @@ def main() -> None:
             try:
                 image_path = save_query_image(submitted.files[0].getvalue())
                 user_message["image"] = str(image_path)
-            except Exception:  # noqa: BLE001 : Pillow lève des types variés selon le défaut
-                reply = {
-                    "role": "assistant",
-                    "error": "**Image illisible.** Joins un fichier PNG, JPEG ou WebP valide.",
-                }
+            except InvalidImage as exc:
+                reply = {"role": "assistant", "error": str(exc)}
         st.session_state.messages.append(user_message)
         render_message(user_message)
         if reply is None:

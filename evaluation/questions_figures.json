@@ -1,0 +1,170 @@
+[
+ {
+  "document": "attention is all you need.pdf",
+  "page": 3,
+  "figure": "Figure 1:",
+  "fr": "schéma complet de l'architecture encodeur-décodeur",
+  "en": "diagram of the encoder-decoder architecture"
+ },
+ {
+  "document": "attention is all you need.pdf",
+  "page": 4,
+  "figure": "Figure 2:",
+  "fr": "schéma de l'attention multi-têtes",
+  "en": "diagram of multi-head attention"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 3,
+  "figure": "Figure 1-1.",
+  "fr": "bouteille de gaz azote",
+  "en": "nitrogen gas bottle"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 3,
+  "figure": "Figure 1-2.",
+  "fr": "losange de danger coloré avec des chiffres",
+  "en": "colored hazard diamond with numbers"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 6,
+  "figure": "Figure 1-3.",
+  "fr": "triangle du feu",
+  "en": "fire triangle"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 6,
+  "figure": "Figure 1-4.",
+  "fr": "extincteur rouge",
+  "en": "red fire extinguisher"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 9,
+  "figure": "Figure 1-9.",
+  "fr": "schéma de la disposition des points d'ancrage au sol",
+  "en": "diagram of ground tiedown layout"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 10,
+  "figure": "Figure 1-10.",
+  "fr": "nœuds de corde",
+  "en": "rope knots"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 11,
+  "figure": "Figure 1-12.",
+  "fr": "cales devant et derrière une roue d'avion",
+  "en": "chocks in front of and behind an aircraft wheel"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 12,
+  "figure": "Figure 1-13.",
+  "fr": "hélicoptère attaché au sol",
+  "en": "helicopter tied down to the ground"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 16,
+  "figure": "Figure 1-16.",
+  "fr": "manettes de commande dans le cockpit d'un turbopropulseur",
+  "en": "control levers in a turboprop cockpit"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 16,
+  "figure": "Figure 1-15.",
+  "fr": "cadrans d'instruments moteur",
+  "en": "engine instrument gauges"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 18,
+  "figure": "Figure 1-17.",
+  "fr": "zones de danger autour d'un réacteur",
+  "en": "hazard areas around a jet engine"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 19,
+  "figure": "Figure 1-19.",
+  "fr": "tracteur de remorquage d'avion",
+  "en": "aircraft tow tractor"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 19,
+  "figure": "Figure 1-20.",
+  "fr": "barre de remorquage",
+  "en": "tow bar"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 21,
+  "figure": "Figure 1-23.",
+  "fr": "position du signaleur devant l'avion",
+  "en": "position of the signalman in front of the aircraft"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 22,
+  "figure": "Figure 1-24.",
+  "fr": "signaux de la main pour guider un avion",
+  "en": "hand signals to guide an aircraft"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 23,
+  "figure": "Figure 1-25.",
+  "fr": "signaux manuels pour hélicoptère",
+  "en": "hand signals for a helicopter"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 24,
+  "figure": "Figure 1-26.",
+  "fr": "guidage de nuit avec des bâtons lumineux",
+  "en": "night guidance with lighted wands"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 24,
+  "figure": "Figure 1-27.",
+  "fr": "groupe électrique mobile sur roues",
+  "en": "mobile electrical power unit on wheels"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 25,
+  "figure": "Figure 1-29.",
+  "fr": "groupe hydraulique portable",
+  "en": "portable hydraulic power unit"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 25,
+  "figure": "Figure 1-30.",
+  "fr": "groupe de démarrage à air",
+  "en": "air start unit"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 27,
+  "figure": "Figure 1-32.",
+  "fr": "personne qui fait le plein sur l'aile",
+  "en": "person refueling over the wing"
+ },
+ {
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 28,
+  "figure": "Figure 1-33.",
+  "fr": "panneau de ravitaillement d'un gros avion",
+  "en": "refueling panel of a large aircraft"
+ }
+]
