@@ -88,5 +88,6 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 
 - **Fait** : serveur MCP fictif, graphe avec `interrupt()`, jetons, client MCP, boutons dans Streamlit, schéma Mermaid, rapport.
 - **Preuve** : 16 tests en 2,5 s, et essai complet avec les vrais modèles (`docs/RAPPORT_ETAPE3.md`).
-- **Prochaine action** : suite complète dans un clone neuf, PR, fusion, tag `v3`.
+- **Tests** : 85 sur 85 en 697 s dans un clone neuf.
+- **Prochaine action** : PR, fusion, tag `v3`, puis branche `etape4`.
 - **Étape 4** : l'ébauche est dans l'historique de `etape3`, au commit `7b801a7` (`maintidoc/api.py`, `maintidoc/bot.py`, `Dockerfile`, `compose.yaml`, `evaluation/scenarios.py`, `test_api_bot.py`).

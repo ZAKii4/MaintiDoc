@@ -165,7 +165,7 @@ Compte environ 12 minutes : les tests utilisent la vraie base et les vrais modè
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 13 questions sur 13 |
 | Bon passage dans les 5 premiers, article | 16 questions sur 17 |
-| Tests automatiques | 69 réussis sur 69 |
+| Tests automatiques | 85 réussis sur 85 |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
 
@@ -194,4 +194,4 @@ Les questions sont dans `maintidoc/tests/questions_manuel.json` et `maintidoc/te
 | [Valeur d'un tableau](docs/05-valeur-tableau.png) | [Question sur une figure](docs/06-figure.png) |
 | [PostgreSQL arrêté](docs/07-erreur-postgresql.png) | |
 
-Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport de la partie 1](docs/RAPPORT.md), [celui de l'étape 2](docs/RAPPORT_ETAPE2.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).
+Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport de la partie 1](docs/RAPPORT.md), [celui de l'étape 2](docs/RAPPORT_ETAPE2.md), [celui de l'étape 3](docs/RAPPORT_ETAPE3.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).

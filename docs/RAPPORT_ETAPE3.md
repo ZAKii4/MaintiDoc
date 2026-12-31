@@ -59,7 +59,7 @@ L'utilisateur vient du jeton d'identité signé de la requête, jamais d'un argu
 
 ## 5. Tests
 
-RESULTAT_TESTS
+**85 tests réussis sur 85** en 697 s, dans un clone neuf (16 écriture et agent, 59 lecture, règles, MCP et interface, 10 avec les vrais modèles).
 
 | Exigence | Test |
 | --- | --- |
