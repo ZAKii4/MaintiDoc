@@ -1,22 +1,18 @@
 [project]
-name = "rag-mm-ag"
+name = "maintidoc"
+description = "Assistant documentaire multimodal et agentique pour techniciens de maintenance"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "chromadb>=1.5.9",
     "httpx>=0.28.1",
-    "ipykernel>=7.4.0",
-    "ipywidgets>=8.1.9",
     "langchain>=1.5.2",
     "langchain-core>=1.8.5",
     "langchain-ollama>=1.2.0",
-    "langchain-text-splitters>=1.2.0",
     "langgraph>=1.2.24",
     "llama-index-core>=0.14.26",
     "llama-index-embeddings-ollama>=0.11.0",
     "llama-index-readers-file>=0.8.0",
     "llama-index-vector-stores-postgres>=0.10.0",
-    "matplotlib>=3.11.2",
     "ollama>=0.6.3",
     "open-clip-torch>=4.2.2",
     "pgvector>=0.5.1",
@@ -28,10 +24,4 @@ dependencies = [
     "sqlalchemy>=2.0.59",
     "streamlit>=1.68.0",
     "torch>=2.15.0",
-]
-
-[dependency-groups]
-dev = [
-    "nbconvert>=7.17.2",
-    "nbformat>=5.11.1",
 ]

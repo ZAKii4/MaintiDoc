@@ -299,6 +299,7 @@ def test_invented_page_is_removed_from_the_final_answer(monkeypatch: pytest.Monk
         ("$(m.pdf, p.\\ 99)$", UNVERIFIED),
         ('<source document="m.pdf" page="99">Voir.</source>', f"Voir. {UNVERIFIED}"),
         ("(m.pdf, p. 3)", "(m.pdf, p. 3)"),
+        ("((m.pdf, p. 3))", "(m.pdf, p. 3)"),
         ('(<source id="S1" document="m.pdf" page="3" kind="texte">)', "(m.pdf, p. 3)"),
         ('<source Reference="(m.pdf, p. 3)"/>', "(m.pdf, p. 3)"),
         ('(<source document="m.pdf" page="99"/>)', UNVERIFIED),

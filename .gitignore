@@ -1,11 +1,10 @@
 .venv/
 __pycache__/
-.ipynb_checkpoints/
-chroma_db/
-resultats_pdf/
-
-_backup/
-maintidoc/data/
-maintidoc/logs/
+.DS_Store
 .env
 HANDOFF.md
+maintidoc/data/
+maintidoc/logs/
+models/*
+!models/*.md
+data_demo/

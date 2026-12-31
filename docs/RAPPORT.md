@@ -28,7 +28,7 @@ Deux documents sont indexés :
 | 3. CLIP et descriptions d'images | Vecteur CLIP de chaque figure, et description indexée comme du texte |
 | 4. RAG avec Qwen via Ollama | `qwen3:8b` répond à partir des passages retrouvés, avec les pages |
 | 5. Interface Streamlit | Indexation avec progression, chat, image jointe, sources et figures |
-| 6. Orchestration agentique LangChain | Agent avec 2 outils, mémoire par conversation, 3 recherches au plus |
+| 6. Orchestration agentique LangChain | Agent avec 3 outils, mémoire par conversation, 3 recherches au plus |
 
 ## 3. Architecture
 
@@ -42,7 +42,7 @@ Deux documents sont indexés :
           +-- embeddings.py          |
                                retrieval.py
                                      ^
-                                     |  search_document, search_figures
+                                     |  search_document, search_figures, lire_page
                                agent.py (LangChain, qwen3:8b)
                                      ^
                                      |

@@ -209,7 +209,7 @@ def render_sources(sources: list[dict[str, Any]]) -> None:
             kind = KIND_LABELS.get(source["kind"], source["kind"])
             st.markdown(
                 f"**{source['filename']}**, p. {source['page']} · {kind} · "
-                f"score {decimal_fr(source['score'], 3)}"
+                + ("page demandée" if source["score"] is None else f"score {decimal_fr(source['score'], 3)}")
             )
             st.text(make_excerpt(str(source.get("content") or "")))
 

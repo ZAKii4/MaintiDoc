@@ -109,6 +109,44 @@ def search_text(
     ]
 
 
+def read_page(
+    page: int,
+    document: str = "",
+    *,
+    user_level: str = config.DEFAULT_USER_ACCESS_LEVEL,
+    dsn: str | None = None,
+) -> list[dict[str, Any]]:
+    """Tous les fragments indexés d'une page, dans l'ordre de lecture, filtrés côté SQL.
+
+    document est un nom de fichier, ou une partie de ce nom. Le score vaut None : la page est
+    demandée par son numéro, elle n'est pas comparée à une question.
+    """
+    sql = f"""
+        SELECT
+          c.node_id, c.metadata_->>'kind', (c.metadata_->>'page')::int, c.text,
+          c.metadata_->>'document_id',
+          COALESCE(c.metadata_->>'filename', c.metadata_->>'source', 'document.pdf') AS filename,
+          COALESCE(c.metadata_->>'version', 'v1'),
+          COALESCE(c.metadata_->>'access_level', 'public'),
+          c.metadata_->>'image_id', COALESCE(c.metadata_->>'chemin', img.chemin),
+          img.legende, img.description
+        FROM {config.PGVECTOR_DATA_TABLE} AS c
+        LEFT JOIN images_clip AS img ON img.image_id = c.metadata_->>'image_id'
+        WHERE COALESCE(c.metadata_->>'access_level', 'public') = ANY(%s)
+          AND (c.metadata_->>'page')::int = %s
+          AND strpos(lower(COALESCE(c.metadata_->>'filename', c.metadata_->>'source', '')), %s) > 0
+        ORDER BY filename, c.id;
+    """
+    levels = config.allowed_access_levels(user_level)
+    with db.get_connection(dsn) as conn:
+        rows = conn.execute(sql, (levels, int(page), document.strip().lower())).fetchall()
+    keys = (
+        "id", "kind", "page", "content", "document_id", "filename", "version", "access_level",
+        "image_id", "chemin", "legende", "description",
+    )  # fmt: skip
+    return [{**dict(zip(keys, row)), "score": None} for row in rows]
+
+
 def search_images(
     text: str | None = None,
     image: str | Path | None = None,

@@ -50,6 +50,7 @@ def clean_answer(text: str) -> str:
     text = re.sub(r"<source\b([^>]*)>(.*?)</source>", cite, text, flags=re.DOTALL)
     text = re.sub(r"\(?<source\b([^>]*)>\)?", lone_tag, text)
     text = text.replace("</source>", "")
+    text = re.sub(r"\(\(([^()]*\.pdf, p\. \d+)\)\)", r"(\1)", text)
     text = re.sub(r"\bReference: (?=\()", "", text)
     text = re.sub(r"(?<!\$)\$([^$\n]+)\$(?!\$)", formula, text)
     # Réponse issue de documents non fiables : aucune image distante ne doit être chargée

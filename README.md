@@ -10,6 +10,11 @@ Projet de la première partie du module du Pr. Youssfi (EMSI, 5IIR).
 
 Prérequis : macOS, [Homebrew](https://brew.sh), [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), 16 Go de mémoire et environ 12 Go de disque libre.
 
+```bash
+git clone https://github.com/ZAKii4/MaintiDoc.git
+cd MaintiDoc
+```
+
 Toutes les commandes se lancent depuis la racine du dépôt.
 
 ### 1. Dépendances Python
@@ -77,7 +82,7 @@ Ouvre <http://localhost:8501>. Garde `--server.address localhost` : sans cette o
 uv run python -m pytest maintidoc/tests
 ```
 
-Compte environ 5 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
+Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
 
 ## Architecture
 
@@ -124,7 +129,7 @@ Compte environ 5 minutes : les tests utilisent la vraie base et les vrais modèl
 | 3. CLIP et descriptions d'images indexées | Table `images_clip`, et descriptions indexées comme du texte |
 | 4. RAG avec Qwen via Ollama | `qwen3:8b`, réponses fondées sur les passages retrouvés |
 | 5. Interface Streamlit | `app.py` |
-| 6. Orchestration agentique LangChain | `create_agent`, 2 outils, mémoire, 3 recherches au plus |
+| 6. Orchestration agentique LangChain | `create_agent`, 3 outils, mémoire, 3 recherches au plus |
 
 ## Résultats
 
@@ -136,7 +141,7 @@ Compte environ 5 minutes : les tests utilisent la vraie base et les vrais modèl
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
 
-Les questions sont dans `tests/questions_manuel.json` et `tests/questions.json`. Pour le manuel, une question compte seulement si la page **et** le type (texte, tableau, figure) sont bons.
+Les questions sont dans `maintidoc/tests/questions_manuel.json` et `maintidoc/tests/questions.json`. Pour le manuel, une question compte seulement si la page **et** le type (texte, tableau, figure) sont bons.
 
 ## Sources des documents
 
@@ -161,4 +166,4 @@ Les questions sont dans `tests/questions_manuel.json` et `tests/questions.json`.
 | [Valeur d'un tableau](docs/05-valeur-tableau.png) | [Question sur une figure](docs/06-figure.png) |
 | [PostgreSQL arrêté](docs/07-erreur-postgresql.png) | |
 
-Voir aussi [le rapport](docs/RAPPORT.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).
+Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport](docs/RAPPORT.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).

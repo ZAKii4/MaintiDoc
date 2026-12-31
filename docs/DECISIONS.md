@@ -94,3 +94,15 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 - **Cause des mauvais noms de fichier** : la consigne citait en exemple « (attention is all you need.pdf, p. 5) », et le modèle recopiait ce nom. L'exemple a été retiré, et chaque passage commence par sa référence exacte.
 - **Règle** : une page citée doit être celle d'un passage reçu pendant ce tour, dans le même fichier. Sinon, la citation est remplacée par « (référence non vérifiée) ». C'est la dernière étape avant l'affichage.
 - **Limite** : une page citée sans nom de fichier est acceptée si un passage reçu porte ce numéro.
+
+## D17. Dépôt officiel et historique
+
+- `ZAKii4/MaintiDoc` devient le dépôt officiel. L'historique de développement est importé avec `git filter-repo`, et l'ancienne version reste accessible par le tag `v0-partie1-initiale`.
+- Pendant l'import, les chemins personnels des anciens commits ont été remplacés par `~`. Les identifiants de commit cités dans les anciens documents ne correspondent donc plus.
+- `docs/` passe à la racine. Les dépendances propres au notebook du TP (ChromaDB, Jupyter, matplotlib) sont retirées.
+
+## D18. Outil lire_page, repris de v0
+
+- L'outil lit tout ce qui est indexé sur une page donnée. Le filtre d'accès reste en SQL.
+- Si plusieurs documents ont cette page, l'outil demande lequel, au lieu de choisir à la place de l'utilisateur.
+- Le score affiché est « page demandée » : la page n'est pas comparée à une question.

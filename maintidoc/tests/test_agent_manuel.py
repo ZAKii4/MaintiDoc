@@ -61,6 +61,12 @@ def test_information_absent_from_the_manual() -> None:
     assert not re.search(r"\d+\s*(N·?m|ft|lb|in)", result["reponse"], flags=re.IGNORECASE)
 
 
+def test_question_about_a_page_number() -> None:
+    result = _ask("Que dit la page 21 du manuel faa_amt_general_ch1.pdf sur les signaux lumineux ?")
+    assert "lire_page" in {call["name"] for call in result["appels"]}, result["appels"]
+    assert re.search(r"p\.\s*21\b|page\s*21\b", result["reponse"]), result["reponse"]
+
+
 def test_off_topic_question_is_refused() -> None:
     result = _ask("Quelle est la capitale du Maroc ?")
     assert result["reponse"] == "Cette question sort du périmètre des documents indexés."

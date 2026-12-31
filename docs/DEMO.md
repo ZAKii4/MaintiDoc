@@ -36,7 +36,7 @@ Une réponse prend environ 15 à 25 secondes. Profites-en pour commenter.
 
 | Problème | Solution |
 | --- | --- |
-| Réponse trop lente (plus de 40 s) | Montre la capture correspondante dans `maintidoc/docs/` et continue. |
+| Réponse trop lente (plus de 40 s) | Montre la capture correspondante dans `docs/` et continue. |
 | « Ollama ne répond pas » | `open -a Ollama`, attends 5 secondes, repose la question. |
 | « PostgreSQL ne répond pas » en dehors de l'étape prévue | `brew services start postgresql@17`, puis recharge la page. |
 | Base vide | Clique sur « Indexer » (environ 2 minutes), et montre la progression. |

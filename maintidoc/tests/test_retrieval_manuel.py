@@ -68,3 +68,31 @@ def test_public_user_never_sees_the_manual() -> None:
     # Témoin : la même recherche trouve bien le manuel pour un technicien
     technician = retrieval.search_text(QUESTIONS[0]["query"], k=20, user_level="technicien")
     assert manual in {r["filename"] for r in technician}
+
+
+def test_read_page_returns_the_whole_page_and_respects_access() -> None:
+    manual = config.MANUAL_PDF_PATH.name
+    found = retrieval.read_page(21, "faa_amt")
+    assert {(r["filename"], r["page"]) for r in found} == {(manual, 21)}
+    assert {"texte", "tableau", "description_image"} <= {r["kind"] for r in found}
+    assert any("Return to starting point" in _flat(r["content"]) for r in found)
+    # Sans document, une page peut exister dans plusieurs PDF
+    assert len({r["filename"] for r in retrieval.read_page(3)}) == 2
+    # Le manuel reste invisible pour un utilisateur public, même par numéro de page
+    assert manual not in {r["filename"] for r in retrieval.read_page(3, user_level="public")}
+    assert retrieval.read_page(21, "faa_amt", user_level="public") == []
+    assert retrieval.read_page(999) == []
+
+
+def test_lire_page_tool_asks_which_document_and_counts_its_calls() -> None:
+    context = agent._TurnContext(max_calls=2)
+    token = agent._turn_ctx_var.set(context)
+    try:
+        message, sources = agent.lire_page.func(3)
+        assert "Several documents" in message and sources == []
+        message, sources = agent.lire_page.func(21, "faa_amt")
+        assert "Reference: (faa_amt_general_ch1.pdf, p. 21)" in message
+        assert 1 <= len(sources) <= agent.MAX_PAGE_PASSAGES and context.relevant
+        assert "limit (2) reached" in agent.lire_page.func(21, "faa_amt")[0]
+    finally:
+        agent._turn_ctx_var.reset(token)

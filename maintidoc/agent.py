@@ -79,11 +79,12 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
     version = item.get("version") or "v1"
     page = item.get("page", 1)
     kind = item.get("kind") or "texte"
-    score = float(item.get("score", 0.0))
+    score = item.get("score")
+    similarity = "requested page" if score is None else f"{float(score):.2f}"
 
     attrs = (
         f'id="{src_id}" document="{filename}" version="{version}" '
-        f'page="{page}" kind="{kind}" similarity="{score:.2f}"'
+        f'page="{page}" kind="{kind}" similarity="{similarity}"'
     )
     if item.get("chemin"):
         attrs += f' file="{item["chemin"]}"'
@@ -420,10 +421,49 @@ def search_figures(
     return "\n\n".join(blocks), enriched
 
 
+MAX_PAGE_PASSAGES = 8
+
+
+@tool(response_format="content_and_artifact")
+def lire_page(page: int, document: str = "") -> tuple[str, list[dict[str, Any]]]:
+    """Read everything indexed on one page. Use it ONLY when the user gives a page number.
+
+    Args:
+        page: PDF page number, starting at 1.
+        document: File name, or part of it, when the user names a document.
+    """
+    ctx = _get_turn_ctx()
+    if ctx.call_count >= ctx.max_calls:
+        return (
+            f"Tool call limit ({ctx.max_calls}) reached for this question. "
+            "Answer now strictly from the <source> blocks already retrieved.",
+            [],
+        )
+    ctx.call_count += 1
+    try:
+        found = retrieval.read_page(page, document, user_level=ctx.user_level)
+    except Exception as exc:
+        return f"Search error: {exc}", []
+    names = sorted({item["filename"] for item in found})
+    if len(names) > 1:
+        ctx.relevant = True
+        return f"Several documents have a page {page}: {', '.join(names)}. Call again with `document`.", []
+    if not found:
+        return f"No indexed content on page {page} of the authorized documents.", []
+    ctx.relevant = True
+    blocks, enriched = [], []
+    for item in found[:MAX_PAGE_PASSAGES]:
+        ctx.source_counter += 1
+        entry = {**item, "source_id": f"S{ctx.source_counter}"}
+        enriched.append(entry)
+        blocks.append(_format_source_xml(entry["source_id"], entry))
+    return "\n\n".join(blocks), enriched
+
+
 SYSTEM_PROMPT: str = """You are MaintiDoc, a documentary assistant answering questions from indexed PDF documents in a PostgreSQL database (multiple technical manuals or scientific papers may be indexed).
 
 - ONLY reply without calling any tool when the user sends a pure greeting/courtesy ("Bonjour", "Merci") or a general-culture question clearly unrelated to any technical or scientific document (such as the capital of a country).
-- For EVERY other question (any technical fact, equipment code, hyperparameter, table value, metric, benchmark, figure, or "d'après le document"), you MUST call `search_document` (or `search_figures` when an image path or figure is requested) FIRST. Never answer a technical question from memory without calling a tool, because new PDFs may have been indexed.
+- For EVERY other question (any technical fact, equipment code, hyperparameter, table value, metric, benchmark, figure, or "d'après le document"), you MUST call `search_document` (or `search_figures` when an image path or figure is requested, or `lire_page` when the user asks what a given page number says) FIRST. Never answer a technical question from memory without calling a tool, because new PDFs may have been indexed.
 - Write search queries in ENGLISH (preserving exact identifiers such as equipment codes like HX-500, model variants like "base model" vs "big", and exact metric/benchmark names). Do not set `kinds`: text, tables and figure descriptions are always searched together. The only exception is `kinds=["image"]`, when the user explicitly asks for figures only. Perform at most 3 tool calls.
 - Answer ONLY from `<source ...>...</source>` blocks. Before giving any number, verify that the EXACT model/equipment, the EXACT dataset/benchmark, AND the EXACT metric requested by the user literally appear in `<source>`.
 - If the exact model (e.g. GPT-4 when the document is about Transformer), benchmark (e.g. MMLU or CNN/DailyMail), or metric (e.g. ROUGE when the document only has BLEU) is NOT literally mentioned in `<source>`, reply ONLY: "Cette information n'est pas présente dans le document." Never substitute values from another model, benchmark, or metric.
@@ -564,7 +604,7 @@ def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
     """Construit et compile l'agent LangChain ReAct avec mémoire par thread_id."""
     return create_agent(
         model=_chat_model(),
-        tools=[search_document, search_figures],
+        tools=[search_document, search_figures, lire_page],
         system_prompt=SYSTEM_PROMPT,
         middleware=[_refuse_out_of_scope, _limit_history, _require_search],
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver(),

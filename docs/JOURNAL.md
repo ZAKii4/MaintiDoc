@@ -59,3 +59,13 @@
 - **Fait** : recherche en français et en anglais (D15), citations inventées retirées du texte (D16), question M13 sur le démarreur.
 - **Preuve** : 47 tests réussis sur 47 en 636 s ; test du démarreur réussi 3 fois sur 3 (3 à 5 minutes, p. 13) ; manuel 13/13 ; filtre hors sujet 28/29 avec le seuil de 0,55.
 - **Problèmes** : environ 1,5 s de plus par recherche. Une première version donnait la bonne durée avec un mauvais nom de fichier : l'exemple de la consigne était recopié.
+
+# Dépôt officiel : étapes 1 bis à 4
+
+Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », puis `git log`.
+
+## Étape 1 bis : consolidation
+
+- **Fait** : tag `v0-partie1-initiale` poussé ; historique importé et fusionné avec v0 ; README à la racine ; `docs/ANCIENNE_VERSION.md` ; outil `lire_page` et ses 3 tests ; dépendances du TP retirées.
+- **Preuve** : `git merge-base --is-ancestor d9b4642 HEAD` réussi ; indexation du manuel en 162 s sans cache ; manuel 13/13 dans le top 5.
+- **Prochaine action** : suite complète dans un clone neuf, PR vers `main`, fusion, tag `v1`, puis fermer la PR n° 1 de `rag-multimodal-agentique`.
