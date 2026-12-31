@@ -272,3 +272,19 @@ def decide(request_id: str, user_id: str, decision: str, digest: str) -> dict[st
         raise ApprovalError("Le brouillon a changé depuis sa lecture : relis-le avant d'approuver.")
     answer = {"decision": decision, "user_id": user_id, "empreinte": digest}
     return _public(request_id, get_graph().invoke(Command(resume=answer), thread))
+
+
+def export_mermaid() -> str:
+    """Écrit le schéma du graphe réel dans docs/graphe_etape3.md."""
+    diagram = build_graph().get_graph().draw_mermaid()
+    path = config.PROJECT_ROOT / "docs" / "graphe_etape3.md"
+    path.write_text(
+        "# Graphe de l'étape 3\n\nSchéma produit par `uv run python -m maintidoc.workflow`, à partir du graphe compilé.\n\n"
+        f"```mermaid\n{diagram.strip()}\n```\n",
+        encoding="utf-8",
+    )
+    return diagram
+
+
+if __name__ == "__main__":
+    print(export_mermaid())
