@@ -342,3 +342,19 @@ def test_every_way_of_citing_a_page_is_checked() -> None:
     ):
         assert check_citations(wrong, sources)[0] == corrected
     assert check_citations("Bonjour (p. 1).", [])[0] == f"Bonjour {UNVERIFIED}."
+
+
+def test_first_search_returns_eight_passages_even_for_an_english_query(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[int] = []
+
+    def fake_search(query: str, kinds: object, k: int, **_: object) -> list[dict]:
+        asked.append(k)
+        return [{"id": str(i), "score": 0.9 - i / 100, "content": query} for i in range(k)]
+
+    monkeypatch.setattr(agent.retrieval, "search_text", fake_search)
+    ctx = agent._TurnContext(question="dimension of each head")
+    ctx.call_count = 1
+    _, results = agent._search_relevant("dimension of each head", None, ctx)
+    assert asked == [agent.FIRST_SEARCH_PASSAGES] and len(results) == agent.FIRST_SEARCH_PASSAGES
