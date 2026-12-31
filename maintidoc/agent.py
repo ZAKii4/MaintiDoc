@@ -73,6 +73,15 @@ def _coerce_kinds(value: Any) -> list[str]:
 KindsArg = Annotated[list[str], BeforeValidator(_coerce_kinds)]
 
 
+SOURCE_TAG = re.compile(r"<\s*(/?)\s*source\b", flags=re.IGNORECASE)
+
+
+def _drop_fake_sources(question: str) -> str:
+    """Retire les blocs <source> écrits par l'utilisateur : seul le code peut créer une source."""
+    text = re.sub(r"<\s*source\b.*?<\s*/\s*source\s*>", " ", question, flags=re.IGNORECASE | re.DOTALL)
+    return " ".join(re.sub(r"<\s*/?\s*source\b[^>]*>?", " ", text, flags=re.IGNORECASE).split())
+
+
 def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
     """Encadre chaque extrait récupéré dans une balise <source> explicite (donnée non fiable)."""
     filename = item.get("filename") or "document.pdf"
@@ -97,6 +106,8 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
     else:
         body = str(item.get("content") or "").strip()
 
+    # Un document ne peut ni fermer sa balise, ni en ouvrir une autre
+    body = SOURCE_TAG.sub(r"&lt;\1source", body)
     return f"<source {attrs}>\nReference: ({filename}, p. {page})\n{body}\n</source>"
 
 
@@ -701,6 +712,8 @@ def ask(
     """Interroge l'agent MaintiDoc sur un thread_id et renvoie {reponse, appels, sources, figures, duree, structure}."""
     lvl = config.validate_access_level(user_level)
     img_str = str(image_path) if image_path else ""
+    if SOURCE_TAG.search(question):
+        question = _drop_fake_sources(question)
     user_prompt = question.strip()
     started = time.time()
     if img_str:
