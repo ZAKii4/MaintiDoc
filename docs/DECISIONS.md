@@ -173,3 +173,13 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 ## D29. `mcp` 1.x
 
 - **Constat** : `mcp` 2 a renommé FastMCP et casse `langchain-mcp-adapters` 0.3. La dépendance est bornée à `mcp<2`.
+
+## D30. Les défauts trouvés par les scénarios sont corrigés par le code
+
+- **Consignes recopiées** : une réponse qui reprend 12 mots de suite des consignes est remplacée. Une version traduite n'est pas détectée ; les consignes ne contiennent aucun secret.
+- **Fausses sources** : une balise `<source>` écrite par l'utilisateur est retirée, celle d'un document est neutralisée.
+- **Non corrigé** : le poème hors sujet (0,458 pour un seuil de 0,45). Régler le seuil sur ce scénario fausserait la mesure.
+
+## D31. Pas de build Docker sans 8 Go libres
+
+- **Constat** : environ 6 Go libres. La configuration est validée, l'image n'est pas construite. Rien n'a été supprimé pour faire de la place.

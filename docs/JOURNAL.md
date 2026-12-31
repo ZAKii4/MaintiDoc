@@ -90,4 +90,11 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 - **Preuve** : 16 tests en 2,5 s, et essai complet avec les vrais modèles (`docs/RAPPORT_ETAPE3.md`).
 - **Tests** : 85 sur 85 en 697 s dans un clone neuf.
 - **Prochaine action** : PR, fusion, tag `v3`, puis branche `etape4`.
-- **Étape 4** : l'ébauche est dans l'historique de `etape3`, au commit `7b801a7` (`maintidoc/api.py`, `maintidoc/bot.py`, `Dockerfile`, `compose.yaml`, `evaluation/scenarios.py`, `test_api_bot.py`).
+- **Fin de l'étape 3** : PR n° 3 fusionnée, tag `v3`.
+
+## Étape 4 : API, bot, sécurité, déploiement (branche etape4)
+
+- **Fait** : API, bot, Docker Compose, 150 scénarios, documentation, versions, démonstration de 10 minutes, rapport final en brouillon.
+- **Preuve** : 135 scénarios réussis sur 150 (134 après relecture) ; injections rejouées après correction, 19 sur 20.
+- **Problèmes** : consignes recopiées et fausse source acceptée, tous deux corrigés. Build Docker non fait : moins de 8 Go libres.
+- **Prochaine action** : suite complète dans un clone neuf, PR, fusion, tag `v4`, puis PDF du rapport final.
