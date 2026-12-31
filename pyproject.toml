@@ -4,6 +4,7 @@ description = "Assistant documentaire multimodal et agentique pour techniciens d
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.170.9",
     "httpx>=0.28.1",
     "langchain>=1.5.2",
     "langchain-core>=1.8.5",
@@ -24,8 +25,11 @@ dependencies = [
     "pymupdf>=2.2",
     "pytest>=9.2.0",
     "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "python-telegram-bot>=22.8",
     "sqlalchemy>=2.0.59",
     "streamlit>=1.68.0",
     "torch>=2.15.0",
     "transformers>=4.57",
+    "uvicorn>=0.54.0",
 ]

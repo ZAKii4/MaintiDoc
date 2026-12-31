@@ -96,6 +96,10 @@ uv run python -m maintenance.serveur
 
 Laisse-le tourner, puis demande dans l'interface : « Le voyant orange du GH-03 est allumé, prépare un ticket. » Rien n'est créé avant ton clic sur « Approuver ». Les données sont fictives. Voir [le rapport de l'étape 3](docs/RAPPORT_ETAPE3.md).
 
+### Lancer l'API, le bot Telegram ou Docker
+
+Voir [la documentation technique](docs/TECHNIQUE.md). Pour l'usage quotidien, voir [le guide d'utilisation](docs/UTILISATION.md).
+
 ### Lancer les tests
 
 ```bash
@@ -144,6 +148,7 @@ Compte environ 12 minutes : les tests utilisent la vraie base et les vrais modè
 | `photo.py`, `uploads.py` | Analyse d'une photo, contrôle des images reçues |
 | `agent.py`, `schemas.py` | Agent, outils et sortie structurée |
 | `workflow.py`, `mcp_client.py` | Graphe LangGraph avec approbation, client MCP |
+| `api.py`, `bot.py` | API FastAPI et bot Telegram |
 | `maintenance/` | Serveur MCP fictif, droits et jetons |
 | `app.py` | Interface |
 | `evaluation/` | Jeux de questions, mesures, entraînement du reranker |
