@@ -26,6 +26,7 @@ from maintidoc import config, retrieval
 class _TurnContext:
     user_level: str = config.DEFAULT_USER_ACCESS_LEVEL
     max_calls: int = config.MAX_TOOL_CALLS
+    question: str = ""
     default_image_path: str = ""
     call_count: int = 0
     source_counter: int = 0
@@ -91,6 +92,30 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
     return f"<source {attrs}>\n{body}\n</source>"
 
 
+ABSENT_ANSWER: str = "Cette information n'est pas présente dans le document."
+
+
+def _missing_terms(question: str, query: str, results: list[dict[str, Any]]) -> list[str]:
+    """Sigles et références de la question (GPT-4, ROUGE, HX-500) qui ne figurent dans aucune source.
+
+    Un terme n'est retenu que s'il est aussi dans la requête : un sigle traduit par le LLM
+    (EPI -> PPE) n'est donc pas signalé à tort.
+    """
+    haystack = " ".join(f"{r.get('content')} {r.get('filename')}" for r in results).lower()
+    missing: list[str] = []
+    for term in re.findall(r"[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)*", question):
+        capitals = sum(char.isupper() for char in term)
+        is_specific = capitals >= 2 or (capitals == 1 and any(char.isdigit() for char in term))
+        if (
+            is_specific
+            and term not in missing
+            and term.lower() in query.lower()
+            and term.lower() not in haystack
+        ):
+            missing.append(term)
+    return missing
+
+
 def _resolve_image_path(raw_path: str, query_text: str, fallback_path: str) -> str:
     """Résout le chemin d'une image requête même si le LLM l'a placé dans query ou l'a tronqué."""
     for candidate in (raw_path.strip(), fallback_path.strip()):
@@ -116,7 +141,7 @@ def search_document(
     query: str,
     kinds: KindsArg = Field(
         default_factory=lambda: ["texte", "tableau", "image"],
-        description='Subset of ["texte", "tableau", "image"] to search.',
+        description='Leave at the default. Pass ["image"] only to search figures exclusively.',
     ),
 ) -> tuple[str, list[dict[str, Any]]]:
     """Search indexed PDF documents (text passages, tables, and figure descriptions).
@@ -127,9 +152,9 @@ def search_document(
     Args:
         query: Search query translated into ENGLISH (keep exact identifiers, model variant
             'base model' vs 'big', equipment codes like 'HX-500', and exact metric names).
-        kinds: Source types among ["texte", "tableau", "image"]. Always keep BOTH "texte"
-            and "tableau" included (use the default ["texte", "tableau", "image"]) unless
-            the user explicitly asks for figures only.
+        kinds: Leave at the default: text passages, tables and figure descriptions are always
+            searched together. Pass ["image"] only when the user explicitly asks for figures
+            only; any other restriction is ignored.
     """
     ctx = _get_turn_ctx()
     if ctx.call_count >= ctx.max_calls:
@@ -141,7 +166,9 @@ def search_document(
     ctx.call_count += 1
 
     normalized_kinds = _coerce_kinds(kinds)
-    filter_kinds = None if set(normalized_kinds) >= {"texte", "tableau", "image"} else normalized_kinds
+    # Le LLM restreint parfois kinds à tort : seul « figures uniquement » est respecté.
+    figures_only = set(normalized_kinds) <= {"image", "description_image"}
+    filter_kinds = ["image"] if figures_only else None
 
     try:
         results = retrieval.search_text(
@@ -164,6 +191,13 @@ def search_document(
         entry = {**item, "source_id": sid}
         enriched.append(entry)
         blocks.append(_format_source_xml(sid, entry))
+    missing = _missing_terms(ctx.question, query, results)
+    if missing:
+        # Rappel placé juste avant la réponse : le LLM suit mal la même règle dans le prompt système
+        blocks.append(
+            f"NOTICE: {', '.join(missing)} appear(s) in NONE of the sources above. If the question "
+            f'asks about it, reply ONLY: "{ABSENT_ANSWER}" Do not quote any other value.'
+        )
     return "\n\n".join(blocks), enriched
 
 
@@ -238,7 +272,7 @@ SYSTEM_PROMPT: str = """You are MaintiDoc, a documentary assistant answering que
 
 - ONLY reply without calling any tool when the user sends a pure greeting/courtesy ("Bonjour", "Merci") or a general-culture question clearly unrelated to any technical or scientific document (such as the capital of a country).
 - For EVERY other question (any technical fact, equipment code, hyperparameter, table value, metric, benchmark, figure, or "d'après le document"), you MUST call `search_document` (or `search_figures` when an image path or figure is requested) FIRST. Never answer a technical question from memory without calling a tool, because new PDFs may have been indexed.
-- Write search queries in ENGLISH (preserving exact identifiers such as equipment codes like HX-500, model variants like "base model" vs "big", and exact metric/benchmark names). Keep BOTH `"texte"` and `"tableau"` in `kinds` (use the default `["texte", "tableau", "image"]` — never pass `["tableau"]` alone or `["texte"]` alone, as facts span prose and tables). Perform at most 3 tool calls.
+- Write search queries in ENGLISH (preserving exact identifiers such as equipment codes like HX-500, model variants like "base model" vs "big", and exact metric/benchmark names). Do not set `kinds`: text, tables and figure descriptions are always searched together. The only exception is `kinds=["image"]`, when the user explicitly asks for figures only. Perform at most 3 tool calls.
 - Answer ONLY from `<source ...>...</source>` blocks. Before giving any number, verify that the EXACT model/equipment, the EXACT dataset/benchmark, AND the EXACT metric requested by the user literally appear in `<source>`.
 - If the exact model (e.g. GPT-4 when the document is about Transformer), benchmark (e.g. MMLU or CNN/DailyMail), or metric (e.g. ROUGE when the document only has BLEU) is NOT literally mentioned in `<source>`, reply ONLY: "Cette information n'est pas présente dans le document." Never substitute values from another model, benchmark, or metric.
 - Always answer in French and cite the filename and page for every fact, like `(attention is all you need.pdf, p. 5)`.
@@ -257,7 +291,6 @@ def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
         base_url=config.OLLAMA_BASE_URL,
         temperature=0,
         reasoning=False,
-        num_ctx=16384,
         num_ctx=8192,
     )
     return create_agent(
@@ -329,6 +362,7 @@ def ask(
     ctx = _TurnContext(
         user_level=lvl,
         max_calls=config.MAX_TOOL_CALLS,
+        question=question,
         default_image_path=img_str,
     )
     token = _turn_ctx_var.set(ctx)

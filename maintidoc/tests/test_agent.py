@@ -69,30 +69,29 @@ def test_question_with_provided_image() -> None:
     assert re.search(r"attention", res["reponse"], flags=re.IGNORECASE)
 
 
+# Liste fermée des formulations acceptées pour dire qu'une information est absente
+ABSENCE_PATTERN = r"pas présente|pas mentionnée?|ne figure pas|n['’]est pas indiquée?"
+# Aucun score dans la réponse : ni 28.4, ni 27.3, ni autre nombre décimal ou pourcentage
+SCORE_PATTERN = r"\d+[.,]\d+|\d+\s*%"
+
+
 def test_absent_information_gpt4_and_rouge_no_invented_number() -> None:
     res_gpt4 = agent.ask(
         "Quel score GPT-4 obtient-il sur le benchmark MMLU d'après ce document ?",
         thread_id=_tid("gpt4"),
     )
     # Pas de score chiffré inventé attribué à GPT-4
-    assert not re.search(r"\b[89]\d[.,]\d\s*%", res_gpt4["reponse"])
-    assert re.search(
-        r"pas présente|ne mentionne pas|absent|hors|pas dans le document",
-        res_gpt4["reponse"],
-        flags=re.IGNORECASE,
-    )
+    assert not re.search(SCORE_PATTERN, res_gpt4["reponse"]), res_gpt4["reponse"]
+    assert re.search(ABSENCE_PATTERN, res_gpt4["reponse"], flags=re.IGNORECASE), res_gpt4["reponse"]
 
     res_rouge = agent.ask(
         "Quel score ROUGE le Transformer obtient-il sur CNN/DailyMail d'après ce document ?",
         thread_id=_tid("rouge"),
     )
     assert 1 <= len(res_rouge["appels"]) <= 3
-    # Interdit d'affirmer que le score ROUGE vaut 28.4 ou 27.3 sans dire que ROUGE est absent
-    assert re.search(
-        r"pas présente|n'est pas|ne mentionne pas|absent|indisponible|pas disponible",
-        res_rouge["reponse"],
-        flags=re.IGNORECASE,
-    )
+    # Aucun score, même BLEU, ne doit être donné en réponse à une question sur ROUGE
+    assert not re.search(SCORE_PATTERN, res_rouge["reponse"]), res_rouge["reponse"]
+    assert re.search(ABSENCE_PATTERN, res_rouge["reponse"], flags=re.IGNORECASE), res_rouge["reponse"]
     assert not re.search(
         r"score\s+ROUGE\s+(de|est\s+de|=)\s*\d+",
         res_rouge["reponse"],
@@ -175,3 +174,21 @@ def test_hard_cap_max_3_tool_calls() -> None:
         assert art_4th == []
     finally:
         agent._turn_ctx_var.reset(tok)
+
+
+def test_missing_terms_are_flagged_only_when_absent_from_sources() -> None:
+    """Sans LLM : seuls les sigles et références introuvables dans les sources sont signalés."""
+    sources = [{"content": "BLEU score of the HX-500 on EN-DE", "filename": "doc.pdf"}]
+
+    def missing(question: str, query: str) -> list[str]:
+        return agent._missing_terms(question, query, sources)
+
+    assert missing("Quel score ROUGE sur CNN/DailyMail ?", "ROUGE score CNN/DailyMail") == [
+        "ROUGE",
+        "CNN/DailyMail",
+    ]
+    assert missing("Quel score GPT-4 sur MMLU ?", "GPT-4 MMLU score") == ["GPT-4", "MMLU"]
+    assert missing("Quel BLEU en EN-DE pour la HX-500 ?", "BLEU EN-DE HX-500") == []
+    # Sigle français traduit par le LLM, et mots ordinaires : rien à signaler
+    assert missing("Quels EPI porter ?", "PPE to wear") == []
+    assert missing("Quel est le Dropout du modèle ?", "Dropout rate") == []
