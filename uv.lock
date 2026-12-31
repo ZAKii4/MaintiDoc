@@ -5116,6 +5116,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "chromadb" },
+    { name = "httpx" },
     { name = "ipykernel" },
     { name = "ipywidgets" },
     { name = "langchain" },
@@ -5128,6 +5129,7 @@ dependencies = [
     { name = "llama-index-readers-file" },
     { name = "llama-index-vector-stores-postgres" },
     { name = "matplotlib" },
+    { name = "ollama" },
     { name = "open-clip-torch" },
     { name = "pgvector" },
     { name = "pillow" },
@@ -5149,6 +5151,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "chromadb", specifier = ">=1.5.9" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "ipywidgets", specifier = ">=8.1.9" },
     { name = "langchain", specifier = ">=1.5.2" },
@@ -5161,6 +5164,7 @@ requires-dist = [
     { name = "llama-index-readers-file", specifier = ">=0.8.0" },
     { name = "llama-index-vector-stores-postgres", specifier = ">=0.10.0" },
     { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "ollama", specifier = ">=0.6.3" },
     { name = "open-clip-torch", specifier = ">=4.2.2" },
     { name = "pgvector", specifier = ">=0.5.1" },
     { name = "pillow", specifier = ">=13.0.0" },

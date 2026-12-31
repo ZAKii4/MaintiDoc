@@ -12,3 +12,7 @@ Le test accepte une liste fermée de formulations (« pas présente », « pas m
 - **Tentative 1, abandonnée** : durcir la règle dans le prompt système. Réponse pire (28.4 attribué à CNN/DailyMail), 3 échecs sur 3.
 - **Tentative 2, retenue** : `search_document` compare les sigles et références de la question aux sources, et ajoute un avertissement s'ils n'y figurent pas. 3 passages verts sur 3.
 - **Limite** : seuls les termes de type sigle ou référence (GPT-4, HX-500) sont contrôlés, pas les mots ordinaires.
+
+## D3. Interface : vérifier les services avant d'interroger l'agent
+
+Les outils de l'agent renvoient leurs erreurs au LLM. Si PostgreSQL ou un modèle manque, celui-ci répondrait à tort que l'information est absente. `app.py` contrôle donc PostgreSQL, Ollama et les modèles avant chaque action, et de nouveau quand une recherche ne ramène aucune source.
