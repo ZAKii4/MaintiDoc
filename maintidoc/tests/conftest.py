@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import socket
+import threading
+import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import uvicorn
 
 from maintidoc import config, db, ingestion
 
@@ -74,3 +79,29 @@ def manual_document_id() -> str:
         config.MANUAL_PDF_PATH, access_level=config.default_access_level(config.MANUAL_PDF_PATH)
     )
     return summary["document_id"]
+
+
+@pytest.fixture(scope="module")
+def mcp_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """Vrai serveur MCP sur un port libre, avec une base temporaire et un secret de test."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("MAINTENANCE_DB", str(tmp_path_factory.mktemp("mcp") / "test.sqlite"))
+        patch.setenv("MAINTIDOC_SECRET", "secret-de-test-uniquement-0123456789")
+        patch.setenv("MAINTENANCE_MCP_URL", f"http://127.0.0.1:{port}/mcp")
+        from maintenance import base
+        from maintenance.serveur import build_server
+
+        base.initialize()
+        app = build_server("127.0.0.1", port).streamable_http_app()
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        while not server.started:
+            assert thread.is_alive(), "le serveur MCP n'a pas démarré"
+            time.sleep(0.05)
+        yield f"http://127.0.0.1:{port}/mcp"
+        server.should_exit = True
+        thread.join(5)

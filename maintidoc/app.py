@@ -28,6 +28,11 @@ from maintidoc.uploads import InvalidImage, save_query_image  # noqa: E402
 
 logger = logging.getLogger("maintidoc.app")
 
+MAINTENANCE_DOWN = (
+    "**Le service de maintenance fictif ne répond pas.** Démarre-le dans un terminal, puis réessaie :\n"
+    "```bash\nuv run python -m maintenance.serveur\n```"
+)
+
 KIND_LABELS = {
     "texte": "Texte",
     "tableau": "Tableau",
@@ -36,14 +41,22 @@ KIND_LABELS = {
 }
 DEFAULT_IMAGE_QUESTION = "Que représente cette image ?"
 EXCERPT_LENGTH = 500
+# Identités de démonstration : l'interface est locale et sans mot de passe. L'API, elle, exige une clé.
+DEMO_USERS = {
+    "tarik": ("Tarik, technicien, piste", "technicien"),
+    "samir": ("Samir, responsable, piste", "responsable"),
+    "nora": ("Nora, technicienne, hangar", "technicien"),
+    "lina": ("Lina, lectrice, piste", "public"),
+}
 
 
 @st.cache_resource(show_spinner="Chargement des modules et de l'agent…")
 def load_backend() -> SimpleNamespace:
     """Importe une seule fois les modules lourds (torch, LlamaIndex) et compile l'agent."""
-    from maintidoc import agent, db, ingestion
+    from maintidoc import db, ingestion, mcp_client, workflow
 
-    return SimpleNamespace(agent=agent, db=db, ingestion=ingestion, graph=agent.build_agent())
+    workflow.agent._get_default_agent()
+    return SimpleNamespace(db=db, ingestion=ingestion, workflow=workflow, mcp=mcp_client)
 
 
 # --- Erreurs lisibles -------------------------------------------------------------------------
@@ -213,6 +226,38 @@ def render_figures(figures: list[dict[str, Any]]) -> None:
             column.caption(f"Image introuvable, réindexe le document. {caption}")
 
 
+def decide(decision: str, request: dict[str, Any]) -> None:
+    """Clic sur un bouton : transmet la décision, avec l'empreinte du texte affiché."""
+    backend = load_backend()
+    try:
+        done = backend.workflow.decide(
+            request["demande_id"], st.session_state.user_id, decision, request["empreinte"]
+        )
+        reply = {"role": "assistant", "text": done["reponse"], "sources": [], "figures": []}
+    except backend.workflow.ApprovalError as exc:
+        reply = {"role": "assistant", "error": str(exc)}
+    except backend.mcp.MaintenanceUnavailable:
+        reply = {"role": "assistant", "error": MAINTENANCE_DOWN}
+    request["traite"] = True
+    st.session_state.messages.append(reply)
+
+
+def render_draft(request: dict[str, Any]) -> None:
+    """Brouillon complet et boutons. Rien n'est créé avant le clic sur « Approuver »."""
+    draft = request["brouillon"]
+    with st.container(border=True):
+        st.markdown("**Brouillon de ticket** (service de maintenance fictif)")
+        st.text(f"Équipement : {draft['equipement_id']}\nTitre : {draft['titre']}\n\n{draft['description']}")
+        if request.get("traite"):
+            st.caption("Décision enregistrée.")
+            return
+        st.caption("Rien n'est encore créé. Relis le texte, puis décide.")
+        left, right, _ = st.columns([1, 1, 3])
+        key = request["demande_id"]
+        left.button("Approuver", type="primary", key=f"ok-{key}", on_click=decide, args=("approuver", request))
+        right.button("Annuler", key=f"non-{key}", on_click=decide, args=("annuler", request))
+
+
 def render_message(message: dict[str, Any]) -> None:
     with st.chat_message(message["role"]):
         if message.get("error"):
@@ -230,6 +275,10 @@ def render_message(message: dict[str, Any]) -> None:
             render_sources(message["sources"])
         if message["figures"]:
             render_figures(message["figures"])
+        if message.get("demande"):
+            render_draft(message["demande"])
+        if "duree" not in message:
+            return
         st.caption(
             f"Incertitude : {message['incertitude']} · Durée : {decimal_fr(message['duree'], 1)} s"
         )
@@ -281,12 +330,15 @@ def answer(backend: SimpleNamespace, question: str, image_path: Path | None) -> 
     if problem:
         return {"role": "assistant", "error": problem}
     try:
-        result = backend.agent.ask(
+        request = backend.workflow.start(
             question,
+            st.session_state.user_id,
             thread_id=st.session_state.thread_id,
-            image_path=image_path,
-            agent_graph=backend.graph,
+            image_path=str(image_path) if image_path else None,
+            user_level=DEMO_USERS[st.session_state.user_id][1],
         )
+    except backend.mcp.MaintenanceUnavailable:
+        return {"role": "assistant", "error": MAINTENANCE_DOWN}
     except Exception as exc:  # noqa: BLE001 : tout échec devient un message lisible
         text = readable_error(
             exc,
@@ -294,6 +346,17 @@ def answer(backend: SimpleNamespace, question: str, image_path: Path | None) -> 
             "nouvelle conversation. Le détail est dans le terminal.",
         )
         return {"role": "assistant", "error": text}
+    result = request["resultat"]
+    if result is None:  # historique, précision ou brouillon : le graphe n'a pas appelé l'agent
+        waiting = request["statut"] == "en_attente"
+        return {
+            "role": "assistant",
+            "text": "" if waiting else request["reponse"],
+            "sources": [],
+            "figures": [],
+            "demande": request if waiting else None,
+            "clarification": request["statut"] == "precision",
+        }
     # Une panne pendant la recherche est masquée par l'outil : sans source, on revérifie
     if result["appels"] and not result["sources"]:
         problem = service_problem(backend, *models)
@@ -342,6 +405,13 @@ def main() -> None:
         )
         indexing_slot = st.container()
         st.divider()
+        st.selectbox(
+            "Utilisateur (démonstration)",
+            list(DEMO_USERS),
+            format_func=lambda user: DEMO_USERS[user][0],
+            key="user_id",
+            on_change=start_conversation,
+        )
         st.button("Nouvelle conversation", on_click=start_conversation, width="stretch")
 
     st.title("MaintiDoc")

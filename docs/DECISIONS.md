@@ -156,3 +156,20 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 - **Mesure** avec bge-m3, sur 89 questions, recherche et reformulation comprises : la question valide la plus faible a 0,468 ; les hors sujet ont 0,494 (« symbole chimique de l'or »), puis 0,436.
 - **Choix** : 0,45 pour bge-m3. Aucune question valide n'est rejetée, 1 hors sujet sur 13 passe : le même qu'avec mxbai, dont le seuil reste à 0,55.
 - **Limite** : le seuil est choisi et mesuré sur les mêmes questions, et la marge est étroite (0,436 à 0,468).
+
+- **Règle** : une photo presque unie, non reconnue, partielle, ou montrant un équipement absent des documents donne une question explicite, sans appel au LLM de réponse.
+- **Limite** : la netteté est jugée par `qwen2.5vl:3b`, un petit modèle qui peut se tromper avec assurance.
+
+## D27. L'approbation est vérifiée par le serveur, pas par le graphe
+
+- **Raison** : un graphe ou un LLM peut être trompé. Le serveur MCP recalcule l'empreinte du ticket et la compare à celle du jeton signé.
+- **Conséquence** : `create_ticket` n'est pas proposé au LLM. Le code l'appelle après la décision humaine.
+
+## D28. Aiguillage par règles
+
+- **Choix** : des expressions régulières reconnaissent un identifiant d'équipement et une demande de ticket. Sans identifiant, une précision est demandée.
+- **Raison** : une action qui peut créer un ticket doit partir d'une demande nette, et rester testable sans LLM.
+
+## D29. `mcp` 1.x
+
+- **Constat** : `mcp` 2 a renommé FastMCP et casse `langchain-mcp-adapters` 0.3. La dépendance est bornée à `mcp<2`.

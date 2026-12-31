@@ -82,4 +82,12 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 - **Problèmes** : le premier entraînement a rempli la mémoire et le disque (3,4 Go libres) : gradients cumulés et mémoire MPS limitée. L'analyse de photo demandait toujours une précision : voir D24. Le modèle de vision prend 11 Go : attendre que le disque remonte à 6 Go avant de le relancer.
 - **Tests** : 69 sur 69 en 683 s dans un clone neuf (second passage ; le premier avait 1 échec sur la forme d'une citation).
 - **Prochaine action** : PR, fusion, tag `v2`, puis fusionner `main` dans `etape3`.
-- **Étape 3** : code sur la branche `etape3`, 14 tests avec un LLM simulé et un vrai serveur MCP. L'ébauche de l'étape 4 est dans l'historique de cette branche, au commit `7b801a7`.
+- **Fin de l'étape 2** : PR n° 2 fusionnée, tag `v2`.
+
+## Étape 3 : agent, MCP et approbation (branche etape3)
+
+- **Fait** : serveur MCP fictif, graphe avec `interrupt()`, jetons, client MCP, boutons dans Streamlit, schéma Mermaid, rapport.
+- **Preuve** : 16 tests en 2,5 s, et essai complet avec les vrais modèles (`docs/RAPPORT_ETAPE3.md`).
+- **Tests** : 85 sur 85 en 697 s dans un clone neuf.
+- **Prochaine action** : PR, fusion, tag `v3`, puis branche `etape4`.
+- **Étape 4** : l'ébauche est dans l'historique de `etape3`, au commit `7b801a7` (`maintidoc/api.py`, `maintidoc/bot.py`, `Dockerfile`, `compose.yaml`, `evaluation/scenarios.py`, `test_api_bot.py`).
