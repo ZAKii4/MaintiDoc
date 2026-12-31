@@ -24,4 +24,5 @@ dependencies = [
     "sqlalchemy>=2.0.59",
     "streamlit>=1.68.0",
     "torch>=2.15.0",
+    "transformers>=4.57",
 ]

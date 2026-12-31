@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import filecmp
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 
@@ -23,14 +24,25 @@ LLM_MODEL: str = os.getenv("MAINTIDOC_LLM_MODEL", "qwen3:8b")
 VLM_MODEL: str = os.getenv("MAINTIDOC_VLM_MODEL", "qwen2.5vl:3b")
 TEXT_EMBED_MODEL: str = os.getenv("MAINTIDOC_EMBED_MODEL", "mxbai-embed-large")
 TEXT_EMBED_DIM: int = 1024
-MXBAI_QUERY_INSTRUCTION: str = "Represent this sentence for searching relevant passages:"
+# Consigne ajoutée aux requêtes ; bge-m3 n'en utilise pas
+QUERY_INSTRUCTIONS: dict[str, str] = {
+    "mxbai-embed-large": "Represent this sentence for searching relevant passages:"
+}
 
 CLIP_MODEL_NAME: str = os.getenv("MAINTIDOC_CLIP_MODEL", "ViT-B-32")
 CLIP_PRETRAINED: str = os.getenv("MAINTIDOC_CLIP_PRETRAINED", "laion2b_s34b_b79k")
 CLIP_EMBED_DIM: int = 512
 
 # Table PGVectorStore LlamaIndex -> crée public.data_maintidoc_chunks
-PGVECTOR_TABLE: str = "maintidoc_chunks"
+# Chaque modèle d'embedding a sa table : leurs vecteurs ne sont pas comparables entre eux.
+def chunk_table(model: str) -> str:
+    """Nom de la table des fragments d'un modèle (mxbai garde le nom d'origine)."""
+    if model.startswith("mxbai-embed-large"):
+        return "maintidoc_chunks"
+    return "maintidoc_chunks_" + re.sub(r"\W+", "_", model.split(":")[0].lower())
+
+
+PGVECTOR_TABLE: str = chunk_table(TEXT_EMBED_MODEL)
 PGVECTOR_DATA_TABLE: str = f"data_{PGVECTOR_TABLE}"
 
 # Gouvernance et contrôle d'accès (SPEC.md §8.1)
@@ -46,6 +58,13 @@ VALID_TEXT_KINDS: tuple[str, ...] = ("texte", "tableau", "description_image")
 # Limites agent (SPEC.md §4 et §8.4)
 MAX_TOOL_CALLS: int = 3
 AGENT_RECURSION_LIMIT: int = 10
+
+# Reranker : « adapte » (réglé sur nos documents), « initial » (modèle public) ou « aucun »
+RERANKER: str = os.getenv("MAINTIDOC_RERANKER", "initial")
+RERANKER_DIRS: dict[str, Path] = {
+    "initial": PROJECT_ROOT / "models" / "mmarco-mMiniLMv2",
+    "adapte": PROJECT_ROOT / "models" / "reranker-maintidoc",
+}
 
 # Répertoires locaux (gitignorés pour data/ et logs/)
 DATA_DIR: Path = MAINTIDOC_DIR / "data"

@@ -142,7 +142,12 @@ def check_citations(answer: str, sources: list[dict[str, Any]]) -> tuple[str, li
 
 
 def structure_answer(
-    answer: str, sources: list[dict[str, Any]], *, absent: bool = False
+    answer: str,
+    sources: list[dict[str, Any]],
+    *,
+    absent: bool = False,
+    greeting: bool = False,
+    clarification: bool = False,
 ) -> ReponseStructuree:
     """Contrôle les pages citées, corrige la réponse et en déduit l'incertitude.
 
@@ -152,7 +157,7 @@ def structure_answer(
     """
     corrected, citations = check_citations(answer, sources)
     verified = sum(citation.verifiee for citation in citations)
-    if absent or ((sources or citations) and not verified):
+    if absent or clarification or ((sources or citations) and not verified):
         uncertainty = "élevée"
     elif verified < len(citations):
         uncertainty = "moyenne"
@@ -162,5 +167,7 @@ def structure_answer(
         reponse=corrected,
         citations=citations,
         incertitude=uncertainty,
-        clarification_demandee=not sources and not absent and answer.rstrip().endswith("?"),
+        # « Bonjour ! Comment puis-je vous aider ? » est une politesse, pas une demande de précision
+        clarification_demandee=clarification
+        or (not sources and not absent and not greeting and answer.rstrip().endswith("?")),
     )

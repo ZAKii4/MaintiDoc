@@ -1,0 +1,272 @@
+[
+ {
+  "id": "Q01",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 5,
+  "en": "number of attention heads in base model",
+  "fr": "nombre de têtes d'attention du modèle de base",
+  "motif": "h = 8"
+ },
+ {
+  "id": "Q02",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 8,
+  "en": "BLEU score English-to-German base model",
+  "fr": "score BLEU anglais-allemand du modèle de base",
+  "motif": "27\\.3"
+ },
+ {
+  "id": "Q03",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 7,
+  "en": "optimizer used for training",
+  "fr": "optimiseur utilisé pour l'entraînement",
+  "motif": "Adam optimizer"
+ },
+ {
+  "id": "Q04",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 7,
+  "en": "dropout rate of the base model",
+  "fr": "taux de dropout du modèle de base",
+  "motif": "Pdrop = 0\\.1"
+ },
+ {
+  "id": "Q05",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 3,
+  "en": "dimension of the model dmodel",
+  "fr": "dimension du modèle dmodel",
+  "motif": "dmodel = 512"
+ },
+ {
+  "id": "Q06",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 5,
+  "en": "inner-layer dimensionality of feed-forward network",
+  "fr": "dimension de la couche interne du réseau feed-forward",
+  "motif": "2048"
+ },
+ {
+  "id": "Q07",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 3,
+  "en": "number of identical layers in the encoder",
+  "fr": "nombre de couches identiques dans l'encodeur",
+  "motif": "stack of N = 6"
+ },
+ {
+  "id": "Q08",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 7,
+  "en": "hardware used for training, number of GPUs",
+  "fr": "matériel utilisé pour l'entraînement, nombre de GPU",
+  "motif": "8 NVIDIA P100"
+ },
+ {
+  "id": "Q09",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 7,
+  "en": "warmup steps learning rate schedule",
+  "fr": "nombre d'étapes de warmup du taux d'apprentissage",
+  "motif": "4000"
+ },
+ {
+  "id": "Q10",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 8,
+  "en": "label smoothing value",
+  "fr": "valeur du label smoothing",
+  "motif": "ls = 0\\.1"
+ },
+ {
+  "id": "Q11",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 6,
+  "en": "positional encoding formula sine cosine",
+  "fr": "formule sinus cosinus de l'encodage positionnel",
+  "motif": "sine and cosine functions"
+ },
+ {
+  "id": "Q12",
+  "type": "texte",
+  "document": "attention is all you need.pdf",
+  "page": 4,
+  "en": "why scale the dot products by square root of dk",
+  "fr": "pourquoi diviser les produits scalaires par la racine carrée de dk",
+  "motif": "extremely small"
+ },
+ {
+  "id": "Q13",
+  "type": "tableau",
+  "document": "attention is all you need.pdf",
+  "page": 6,
+  "en": "Table 1 complexity per layer sequential operations maximum path length",
+  "fr": "Tableau 1 complexité par couche, opérations séquentielles, longueur maximale du chemin",
+  "motif": "Maximum Path Length|Layer Type"
+ },
+ {
+  "id": "Q14",
+  "type": "tableau",
+  "document": "attention is all you need.pdf",
+  "page": 8,
+  "en": "Table 2 BLEU English-to-French EN-FR Transformer big training cost FLOPs",
+  "fr": "Tableau 2 score BLEU anglais-français du grand Transformer et coût d'entraînement en FLOPs",
+  "motif": "41\\.0|28\\.4"
+ },
+ {
+  "id": "Q15",
+  "type": "tableau",
+  "document": "attention is all you need.pdf",
+  "page": 9,
+  "en": "Table 3 variations on the Transformer architecture PPL dev base model",
+  "fr": "Tableau 3 variantes de l'architecture Transformer, PPL dev du modèle de base",
+  "motif": "4\\.92|25\\.8"
+ },
+ {
+  "id": "Q16",
+  "type": "figure",
+  "document": "attention is all you need.pdf",
+  "page": 3,
+  "en": "Figure 1 diagram of the Transformer model architecture labels Output Probabilities",
+  "fr": "Figure 1 schéma de l'architecture du Transformer, probabilités de sortie",
+  "motif": "Figure 1|Output Probabilities"
+ },
+ {
+  "id": "Q17",
+  "type": "figure",
+  "document": "attention is all you need.pdf",
+  "page": 4,
+  "en": "Figure 2 diagram labels MatMul Scale Mask SoftMax Multi-Head Attention",
+  "fr": "Figure 2 schéma de l'attention multi-têtes, MatMul, Scale, Mask, SoftMax",
+  "motif": "Figure 2|MatMul|SoftMax"
+ },
+ {
+  "id": "M01",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 4,
+  "en": "minimum distance between aircraft and a welding operation",
+  "fr": "distance minimale entre un avion et une opération de soudage",
+  "texte": "No aircraft are to be within 35 feet of the welding"
+ },
+ {
+  "id": "M02",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 8,
+  "en": "how far to stand back when using a fire extinguisher",
+  "fr": "à quelle distance se tenir pour utiliser un extincteur",
+  "texte": "Stand back 8 feet and aim at the base of the fire"
+ },
+ {
+  "id": "M03",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 13,
+  "en": "maximum continuous cranking time of the engine starter",
+  "fr": "durée maximale de fonctionnement continu du démarreur",
+  "texte": "Do not crank the engine continuously with the starter for more than 1 minute"
+ },
+ {
+  "id": "M04",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 17,
+  "en": "what to do when a turbine engine hot start occurs",
+  "fr": "que faire en cas de hot start d'un moteur à turbine",
+  "texte": "The fuel to the engine must be shut off immediately"
+ },
+ {
+  "id": "M05",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 27,
+  "en": "distance from operating ground radar when fueling an aircraft",
+  "fr": "distance d'un radar au sol en fonctionnement pendant l'avitaillement d'un avion",
+  "texte": "Do not fuel an aircraft within 500 feet of operating ground radar"
+ },
+ {
+  "id": "M06",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 2,
+  "en": "cleaning hands or clothing with compressed air",
+  "fr": "nettoyer ses mains ou ses vêtements à l'air comprimé",
+  "texte": "Never use compressed air to clean hands or clothing"
+ },
+ {
+  "id": "M07",
+  "type": "tableau",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 21,
+  "en": "meaning of a flashing white light signal when taxiing",
+  "fr": "signification d'un signal lumineux blanc clignotant pendant le roulage",
+  "texte": "Return to starting point"
+ },
+ {
+  "id": "M08",
+  "type": "tableau",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 26,
+  "en": "color of aviation gasoline grade 100LL",
+  "fr": "couleur de l'essence aviation 100LL",
+  "texte": "100LL"
+ },
+ {
+  "id": "M09",
+  "type": "tableau",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 7,
+  "en": "toxicity group of carbon dioxide extinguishing agent",
+  "fr": "groupe de toxicité du dioxyde de carbone comme agent extincteur",
+  "texte": "Gases or vapors much less toxic than Group 4"
+ },
+ {
+  "id": "M10",
+  "type": "figure",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 10,
+  "en": "location of tie-down points on the wing, tail and landing gear",
+  "fr": "emplacement des points d'amarrage sur l'aile, la queue et le train d'atterrissage",
+  "texte": "Nose landing gear tiedown loop"
+ },
+ {
+  "id": "M11",
+  "type": "figure",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 18,
+  "en": "engine intake and exhaust hazard areas distances",
+  "fr": "distances des zones dangereuses à l'entrée d'air et à l'échappement du moteur",
+  "texte": "Engine intake and exhaust hazard areas"
+ },
+ {
+  "id": "M12",
+  "type": "figure",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 23,
+  "en": "helicopter hand signals to swing the tail",
+  "fr": "signaux manuels pour faire tourner la queue d'un hélicoptère",
+  "texte": "Swing tail to right"
+ },
+ {
+  "id": "M13",
+  "type": "texte",
+  "document": "faa_amt_general_ch1.pdf",
+  "page": 13,
+  "en": "how long to let a turbine engine starter cool down",
+  "fr": "Combien de temps laisser refroidir le démarreur d'un moteur à turbine ?",
+  "texte": "Allow a 3- to 5-minute period for cooling the starter"
+ }
+]

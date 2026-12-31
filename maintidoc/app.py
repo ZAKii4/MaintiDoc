@@ -236,12 +236,16 @@ def render_message(message: dict[str, Any]) -> None:
         if message["role"] == "user":
             st.text(message["text"])
             return
+        if message.get("clarification"):
+            st.info("**Précision demandée** : la réponse dépend de ta précision.")
         st.markdown(message["text"])
         if message["sources"]:
             render_sources(message["sources"])
         if message["figures"]:
             render_figures(message["figures"])
-        st.caption(f"Durée : {decimal_fr(message['duree'], 1)} s")
+        st.caption(
+            f"Incertitude : {message['incertitude']} · Durée : {decimal_fr(message['duree'], 1)} s"
+        )
 
 
 # --- Actions ----------------------------------------------------------------------------------
@@ -315,6 +319,8 @@ def answer(backend: SimpleNamespace, question: str, image_path: Path | None) -> 
         "sources": result["sources"],
         "figures": result["figures"],
         "duree": result["duree"],
+        "incertitude": result["structure"].incertitude,
+        "clarification": result["structure"].clarification_demandee,
     }
 
 

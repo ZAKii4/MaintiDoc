@@ -1,4 +1,4 @@
-"""Embeddings open source normalisés : mxbai-embed-large (1024 dim) et CLIP ViT-B-32 (512 dim)."""
+"""Embeddings open source normalisés : texte (1024 dim, via Ollama) et CLIP ViT-B-32 (512 dim)."""
 
 from __future__ import annotations
 
@@ -74,20 +74,20 @@ _clip_bundle: tuple[Any, Any, Any] | None = None
 
 
 def get_text_embed_model(batch_size: int = 16) -> NormalizedOllamaEmbedding:
-    """Retourne le modèle LlamaIndex mxbai-embed-large (1024 dim, normalisé, avec préfixe requête)."""
+    """Retourne le modèle de texte configuré (1024 dim, normalisé), avec sa consigne de requête."""
     global _text_embed_model
     if _text_embed_model is None:
         _text_embed_model = NormalizedOllamaEmbedding(
             model_name=config.TEXT_EMBED_MODEL,
             base_url=config.OLLAMA_BASE_URL,
             embed_batch_size=batch_size,
-            query_instruction=config.MXBAI_QUERY_INSTRUCTION,
+            query_instruction=config.QUERY_INSTRUCTIONS.get(config.TEXT_EMBED_MODEL.split(":")[0]),
         )
     return _text_embed_model
 
 
 def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
-    """Encode une liste de textes avec mxbai-embed-large par lots (vecteurs 1024 dim normalisés)."""
+    """Encode une liste de textes par lots (vecteurs 1024 dim normalisés)."""
     if not texts:
         return []
     model = get_text_embed_model(batch_size=batch_size)
@@ -99,7 +99,7 @@ def embed_texts(texts: list[str], batch_size: int = 16) -> list[list[float]]:
 
 
 def embed_text_query(query: str) -> list[float]:
-    """Encode une requête textuelle avec le préfixe mxbai recommandé (vecteur 1024 dim normalisé)."""
+    """Encode une requête textuelle avec la consigne du modèle (vecteur 1024 dim normalisé)."""
     return get_text_embed_model().get_query_embedding(query)
 
 

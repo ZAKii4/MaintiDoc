@@ -23,7 +23,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BeforeValidator, Field
 
-from maintidoc import config, retrieval
+from maintidoc import config, photo, retrieval
 from maintidoc.schemas import clean_answer, structure_answer
 
 
@@ -480,6 +480,10 @@ COURTESY_WORDS = set(
     "bonjour bonsoir salut coucou hello merci beaucoup au revoir bonne journée soirée "
     "ça va comment vas tu allez vous à toi et bien".split()
 )
+def _is_greeting(question: str) -> bool:
+    return set(re.findall(r"\w+", question.lower())) <= COURTESY_WORDS
+
+
 SEARCH_REMINDER = (
     "You answered without reading the documents. Call `search_document` now with an English query."
 )
@@ -538,9 +542,6 @@ def _limit_history(
     return handler(request.override(messages=_trim_history(request.messages)))
 
 
-SAME_IMAGE_SCORE = 0.95  # similarité CLIP à partir de laquelle deux images sont la même figure
-
-
 @wrap_model_call
 def _require_search(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
@@ -551,7 +552,7 @@ def _require_search(
     if not isinstance(last, HumanMessage) or response.result[-1].tool_calls:
         return response
     question = str(last.content)
-    if set(re.findall(r"\w+", question.lower())) <= COURTESY_WORDS:
+    if _is_greeting(question):
         return response
     response = handler(
         request.override(messages=[*request.messages, HumanMessage(content=SEARCH_REMINDER)])
@@ -592,7 +593,7 @@ def _normalize_absence(answer: str, question: str) -> str:
 def _add_original_caption(answer: str, figures: list[dict[str, Any]]) -> str:
     """Ajoute la légende d'origine quand l'image fournie est une figure du document."""
     best = max(figures, key=lambda figure: figure.get("score") or 0.0, default=None)
-    if best is None or (best.get("score") or 0.0) < SAME_IMAGE_SCORE:
+    if best is None or (best.get("score") or 0.0) < photo.SAME_IMAGE_SCORE:
         return answer
     caption = best["legende"].split(" [This image")[0].strip()
     if not caption or caption in answer:
@@ -651,6 +652,34 @@ def _write_audit_log(
         fp.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def _clarification_result(
+    analysis: photo.PhotoAnalysis,
+    figures: list[dict[str, Any]],
+    thread_id: str,
+    user_level: str,
+    started: float,
+) -> dict[str, Any]:
+    """Photo ambiguë : le code pose la question, et le LLM n'est pas appelé."""
+    duree = time.time() - started
+    structure = structure_answer(analysis.clarification, figures, clarification=True)
+    _write_audit_log(
+        thread_id=thread_id,
+        user_level=user_level,
+        appels=[],
+        n_sources=len(figures),
+        n_figures=len(figures),
+        duree=duree,
+    )
+    return {
+        "reponse": structure.reponse,
+        "appels": [],
+        "sources": figures,
+        "figures": figures,
+        "duree": duree,
+        "structure": structure,
+    }
+
+
 def ask(
     question: str,
     thread_id: str = "default",
@@ -663,7 +692,21 @@ def ask(
     lvl = config.validate_access_level(user_level)
     img_str = str(image_path) if image_path else ""
     user_prompt = question.strip()
+    started = time.time()
     if img_str:
+        # Un chemin non autorisé n'est jamais ouvert : la même règle s'applique dans l'outil
+        allowed = _allowed_image_file(img_str)
+        if allowed:
+            analysis, near = photo.analyze(
+                allowed, user_level=lvl, relevant_score=RELEVANT_SCORE
+            )
+            if analysis.statut == "ambigue":
+                return _clarification_result(analysis, near, thread_id, lvl, started)
+            if analysis.equipement:
+                user_prompt += (
+                    f"\n\n[Photo : le modèle de vision y voit « {analysis.equipement} ». "
+                    "Cherche cet équipement avec search_document.]"
+                )
         user_prompt = (
             f"{user_prompt}\n\n[Image fournie par l'utilisateur — utilise search_figures "
             f"avec image_path=\"{img_str}\"]"
@@ -678,7 +721,6 @@ def ask(
     token = _turn_ctx_var.set(ctx)
     graph = agent_graph if agent_graph is not None else _get_default_agent()
 
-    t0 = time.time()
     try:
         state = graph.invoke(
             {"messages": [HumanMessage(content=user_prompt)]},
@@ -689,7 +731,7 @@ def ask(
         )
     finally:
         _turn_ctx_var.reset(token)
-    duree = time.time() - t0
+    duree = time.time() - started
 
     messages = state.get("messages", [])
     last_human_idx = max(
@@ -736,7 +778,10 @@ def ask(
         reponse = _add_original_caption(reponse, figures)
     # Dernière étape : le texte ne change plus après le contrôle des citations
     structure = structure_answer(
-        reponse, sources, absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER)
+        reponse,
+        sources,
+        absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER),
+        greeting=not img_str and _is_greeting(question),
     )
 
     _write_audit_log(
