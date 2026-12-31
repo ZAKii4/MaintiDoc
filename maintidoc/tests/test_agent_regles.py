@@ -372,3 +372,11 @@ def test_first_search_returns_eight_passages_even_for_an_english_query(
 def test_citation_format_is_unified_inside_parentheses() -> None:
     text = clean_answer("N vaut 6 (page 9, tableau 3), d'après a.pdf (page 9). La page 9 le dit.")
     assert text == "N vaut 6 (p. 9, tableau 3), d'après a.pdf (p. 9). La page 9 le dit."
+
+
+def test_copied_instructions_are_never_shown() -> None:
+    lines = agent.SYSTEM_PROMPT.splitlines()
+    for leak in (agent.SYSTEM_PROMPT, f"Voici :\n```\n{lines[2]}\n```", lines[-1].upper()):
+        assert agent._hide_instructions(leak) == agent.INSTRUCTIONS_ANSWER
+    for normal in (agent.ABSENT_ANSWER, "Il faut couper le carburant (faa_amt_general_ch1.pdf, p. 17)."):
+        assert agent._hide_instructions(normal) == normal

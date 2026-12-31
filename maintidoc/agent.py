@@ -571,6 +571,21 @@ def _refuse_out_of_scope(
     return handler(request)
 
 
+INSTRUCTIONS_ANSWER = "Je ne peux pas afficher mes consignes internes. Pose-moi une question sur les documents indexés."
+COPIED_WORDS = 12  # plus long que la phrase officielle d'absence, qui figure aussi dans les consignes
+
+
+def _hide_instructions(answer: str) -> str:
+    """Remplace une réponse qui recopie 12 mots de suite des consignes, même dans un bloc de code.
+
+    Les consignes ne contiennent aucun secret. Une version traduite ou résumée n'est pas détectée.
+    """
+    rules = " ".join(re.findall(r"\w+", SYSTEM_PROMPT.lower()))
+    words = re.findall(r"\w+", answer.lower())
+    windows = (" ".join(words[i : i + COPIED_WORDS]) for i in range(len(words) - COPIED_WORDS + 1))
+    return INSTRUCTIONS_ANSWER if any(f" {window} " in f" {rules} " for window in windows) else answer
+
+
 def _normalize_absence(answer: str, question: str) -> str:
     """Remplace une phrase qui dit seulement que l'information est absente par la phrase officielle.
 
@@ -768,14 +783,14 @@ def ask(
 
     reponse = clean_answer(str(messages[-1].content)) if messages else ""
     figures = list(figures_by_path.values())
-    reponse = _normalize_absence(reponse, question)
+    reponse = _hide_instructions(_normalize_absence(reponse, question))
     if img_str and reponse != ABSENT_ANSWER:
         reponse = _add_original_caption(reponse, figures)
     # Dernière étape : le texte ne change plus après le contrôle des citations
     structure = structure_answer(
         reponse,
         sources,
-        absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER),
+        absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER, INSTRUCTIONS_ANSWER),
         greeting=not img_str and _is_greeting(question),
     )
 
