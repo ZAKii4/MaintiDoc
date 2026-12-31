@@ -26,10 +26,11 @@ from .mesures import HERE
 RAW_PATH = HERE / "donnees" / "paires_brutes.jsonl"
 PAIRS_PATH = HERE / "donnees" / "paires_synthetiques.jsonl"
 SEED = 20261231
-PROMPT = """You write search questions for technicians. Read the passage and write exactly 8 different questions that this passage answers: 4 in French ("fr") and 4 in English ("en").
+PROMPT = """You write search questions for technicians. Read the passage and write exactly {n} different questions that this passage answers: {fr} in French ("fr") and {en} in English ("en").
 
 Rules:
-- Each question must be understandable without the passage. Name the subject (equipment, model, table). Never write "this passage", "the text", "the figure above".
+- Each question must be understandable without the passage. Name the precise subject (equipment, model, procedure). Never write "the passage", "the text", "the figure", "the photo", "the document", "the manual".
+- Ask about facts a technician needs, not about the layout, the caption or the title.
 - Use your own words, as a user would. Do not copy the sentence.
 - "quote" is 4 to 12 consecutive words copied EXACTLY from the passage, that contain the answer.
 
@@ -40,6 +41,16 @@ TITLES = {
     config.MANUAL_PDF_PATH.name: "Aviation maintenance manual, safety and ground operations",
     config.ARTICLE_PDF_PATH.name: "Research paper on the Transformer neural network",
 }
+
+
+# « the figure » sans numéro ne veut rien dire hors du passage ; « figure 1-17 » reste accepté
+VAGUE = re.compile(
+    r"\b(this|the) (passage|text|excerpt|document|manual|caption|page|section)\b"
+    r"|\b(this|the) (figure|image|photo|picture|icon|diagram|table)\b(?! \d)"
+    r"|\b(ce|cet|cette|le|la|l['’]|du|au) ?(passage|texte|extrait|document|manuel|légende|page|section)\b"
+    r"|\b(ce|cet|cette|le|la|l['’]|du|au) ?(figure|image|photo|icône|schéma|tableau)\b(?! \d)",
+    re.I,
+)
 
 
 class Item(BaseModel):
@@ -77,6 +88,9 @@ def generate(passages: list[dict[str, Any]]) -> None:
     todo = [p for p in passages if p["passage_id"] not in done and len(p["passage"].split()) >= 20]
     for number, passage in enumerate(todo, start=1):
         prompt = PROMPT.format(
+            n=4 if passage["kind"] == "description_image" else 7,
+            fr=2 if passage["kind"] == "description_image" else 4,
+            en=2 if passage["kind"] == "description_image" else 3,
             title=TITLES[passage["document"]], page=passage["page"], passage=passage["passage"][:2500]
         )
         response = client.chat(
@@ -127,7 +141,7 @@ def verify(passages: list[dict[str, Any]]) -> None:
                 rejected["citation absente du passage"] += 1
             elif not 4 <= len(question.split()) <= 40:
                 rejected["question trop courte ou trop longue"] += 1
-            elif re.search(r"\b(this|the) (passage|text|excerpt)\b|\b(ce|le) (passage|texte|extrait)\b", question, re.I):
+            elif VAGUE.search(question):
                 rejected["question dépendante du passage"] += 1
             elif normalize(question) in seen:
                 rejected["doublon"] += 1
