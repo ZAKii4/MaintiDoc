@@ -1,6 +1,7 @@
 """Compare la recherche sans reranker, avec le reranker initial et avec le reranker adapté.
 
-Les trois systèmes reclassent exactement les mêmes candidats. Deux jeux sont mesurés :
+Les deux rerankers reclassent exactement les mêmes candidats. « Sans reranker » est le classement par
+similarité de l'application ; la fusion par rang seule est donnée à titre d'information. Deux jeux sont mesurés :
 - les paires synthétiques du jeu de test, dont les pages n'ont servi ni à l'entraînement ni au choix
   du modèle ;
 - les 30 questions écrites à la main, en français et en anglais.
@@ -12,10 +13,11 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from maintidoc import config, fusion, reranker
+from maintidoc import config, fusion, reranker, retrieval
 
 from .generer_paires import PAIRS_PATH, load_passages, normalize
 from .mesures import HERE, is_expected, load_questions, mean, ndcg, reciprocal_rank
@@ -31,6 +33,11 @@ def contains_quote(pair: dict[str, Any], document: str, text: str) -> bool:
     return document == pair["document"] and f" {normalize(pair['citation'])} " in f" {normalize(text)} "
 
 
+def by_similarity(question: str, check: Callable[[dict[str, Any]], bool]) -> list[bool]:
+    """Classement réel de l'application quand aucun reranker n'est installé."""
+    return [check(item) for item in retrieval.search_text(question, k=fusion.CANDIDATES)]
+
+
 def synthetic_cases(split: str) -> list[dict[str, Any]]:
     passages = load_passages()
     cases = []
@@ -38,7 +45,8 @@ def synthetic_cases(split: str) -> list[dict[str, Any]]:
         candidates = fusion.find_candidates([pair["question"]], pair["question"], user_level="technicien")
         relevant = [contains_quote(pair, c["filename"], c["content"]) for c in candidates]
         total = sum(contains_quote(pair, p["document"], p["passage"]) for p in passages)
-        cases.append({"question": pair["question"], "langue": pair["langue"], "candidats": candidates, "bons": relevant, "total": total})
+        similar = by_similarity(pair["question"], lambda c, p=pair: contains_quote(p, c["filename"], c["content"]))
+        cases.append({"question": pair["question"], "langue": pair["langue"], "candidats": candidates, "bons": relevant, "total": total, "similarite": similar})
     return cases
 
 
@@ -50,11 +58,12 @@ def manual_cases() -> list[dict[str, Any]]:
         for language in ("fr", "en"):
             candidates = fusion.find_candidates([question[language]], question["en"], user_level="technicien")
             relevant = [is_expected(question, c) for c in candidates]
-            cases.append({"question": question[language], "langue": language, "candidats": candidates, "bons": relevant, "total": total})
+            similar = by_similarity(question[language], lambda c, q=question: is_expected(q, c))
+            cases.append({"question": question[language], "langue": language, "candidats": candidates, "bons": relevant, "total": total, "similarite": similar})
     return cases
 
 
-def measure(cases: list[dict[str, Any]], folder: Path | None) -> dict[str, Any]:
+def measure(cases: list[dict[str, Any]], folder: Path | None, *, similarity: bool = False) -> dict[str, Any]:
     scores: dict[str, list[tuple[float, float]]] = {"fr": [], "en": []}
     started = time.time()
     for case in cases:
@@ -62,7 +71,7 @@ def measure(cases: list[dict[str, Any]], folder: Path | None) -> dict[str, Any]:
         if folder:
             values = reranker.score(case["question"], [str(c["content"]) for c in case["candidats"]], folder)
             order.sort(key=lambda i: values[i], reverse=True)
-        relevant = [case["bons"][i] for i in order]
+        relevant = case["similarite"] if similarity else [case["bons"][i] for i in order]
         scores[case["langue"]].append((ndcg(relevant, case["total"]), reciprocal_rank(relevant)))
     seconds = (time.time() - started) / max(1, len(cases))
     result: dict[str, Any] = {}
@@ -77,10 +86,11 @@ def measure(cases: list[dict[str, Any]], folder: Path | None) -> dict[str, Any]:
 
 
 def main() -> None:
-    systems = {"sans reranker": None, "initial": config.RERANKER_DIRS["initial"], "adapté": config.RERANKER_DIRS["adapte"]}
+    systems = {"fusion par rang seule": None, "initial": config.RERANKER_DIRS["initial"], "adapté": config.RERANKER_DIRS["adapte"]}
     report: dict[str, Any] = {"embedding": config.TEXT_EMBED_MODEL}
     for name, cases in (("synthétique (test)", synthetic_cases("test")), ("écrites à la main", manual_cases())):
         report[name] = {"bon passage parmi les candidats": f"{sum(any(c['bons']) for c in cases)}/{len(cases)}"}
+        report[name]["sans reranker (similarité)"] = measure(cases, None, similarity=True)
         for system, folder in systems.items():
             if folder and not (folder / "config.json").is_file():
                 print(f"{system} : modèle absent, non mesuré")

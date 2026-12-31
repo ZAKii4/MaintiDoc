@@ -1,0 +1,153 @@
+{
+ "embedding": "bge-m3",
+ "synthétique (test)": {
+  "bon passage parmi les candidats": "146/153",
+  "sans reranker (similarité)": {
+   "tout": {
+    "n": 153,
+    "nDCG@5": 0.785,
+    "MRR@10": 0.802
+   },
+   "fr": {
+    "n": 87,
+    "nDCG@5": 0.742,
+    "MRR@10": 0.758
+   },
+   "en": {
+    "n": 66,
+    "nDCG@5": 0.841,
+    "MRR@10": 0.86
+   },
+   "s_par_question": 0.0
+  },
+  "fusion par rang seule": {
+   "tout": {
+    "n": 153,
+    "nDCG@5": 0.4,
+    "MRR@10": 0.388
+   },
+   "fr": {
+    "n": 87,
+    "nDCG@5": 0.382,
+    "MRR@10": 0.376
+   },
+   "en": {
+    "n": 66,
+    "nDCG@5": 0.423,
+    "MRR@10": 0.403
+   },
+   "s_par_question": 0.0
+  },
+  "initial": {
+   "tout": {
+    "n": 153,
+    "nDCG@5": 0.833,
+    "MRR@10": 0.837
+   },
+   "fr": {
+    "n": 87,
+    "nDCG@5": 0.807,
+    "MRR@10": 0.81
+   },
+   "en": {
+    "n": 66,
+    "nDCG@5": 0.867,
+    "MRR@10": 0.874
+   },
+   "s_par_question": 0.232
+  },
+  "adapté": {
+   "tout": {
+    "n": 153,
+    "nDCG@5": 0.848,
+    "MRR@10": 0.879
+   },
+   "fr": {
+    "n": 87,
+    "nDCG@5": 0.833,
+    "MRR@10": 0.873
+   },
+   "en": {
+    "n": 66,
+    "nDCG@5": 0.868,
+    "MRR@10": 0.886
+   },
+   "s_par_question": 0.262
+  }
+ },
+ "écrites à la main": {
+  "bon passage parmi les candidats": "60/60",
+  "sans reranker (similarité)": {
+   "tout": {
+    "n": 60,
+    "nDCG@5": 0.824,
+    "MRR@10": 0.883
+   },
+   "fr": {
+    "n": 30,
+    "nDCG@5": 0.783,
+    "MRR@10": 0.852
+   },
+   "en": {
+    "n": 30,
+    "nDCG@5": 0.864,
+    "MRR@10": 0.915
+   },
+   "s_par_question": 0.0
+  },
+  "fusion par rang seule": {
+   "tout": {
+    "n": 60,
+    "nDCG@5": 0.375,
+    "MRR@10": 0.46
+   },
+   "fr": {
+    "n": 30,
+    "nDCG@5": 0.368,
+    "MRR@10": 0.437
+   },
+   "en": {
+    "n": 30,
+    "nDCG@5": 0.382,
+    "MRR@10": 0.482
+   },
+   "s_par_question": 0.0
+  },
+  "initial": {
+   "tout": {
+    "n": 60,
+    "nDCG@5": 0.888,
+    "MRR@10": 0.899
+   },
+   "fr": {
+    "n": 30,
+    "nDCG@5": 0.859,
+    "MRR@10": 0.856
+   },
+   "en": {
+    "n": 30,
+    "nDCG@5": 0.917,
+    "MRR@10": 0.942
+   },
+   "s_par_question": 0.304
+  },
+  "adapté": {
+   "tout": {
+    "n": 60,
+    "nDCG@5": 0.845,
+    "MRR@10": 0.868
+   },
+   "fr": {
+    "n": 30,
+    "nDCG@5": 0.803,
+    "MRR@10": 0.819
+   },
+   "en": {
+    "n": 30,
+    "nDCG@5": 0.886,
+    "MRR@10": 0.917
+   },
+   "s_par_question": 0.341
+  }
+ }
+}
