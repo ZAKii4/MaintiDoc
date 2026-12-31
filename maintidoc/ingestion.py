@@ -486,11 +486,11 @@ def ingest_pdf(
     for row in image_rows:
         row["embedding"] = embeddings.embed_image(row["abs_path"])
 
-    # 4. Embeddings mxbai-embed-large (1024 dim normalisés) sur tous les nœuds LlamaIndex
+    # 4. Embeddings de texte (1024 dim normalisés) sur tous les nœuds LlamaIndex
     all_nodes: list[TextNode] = [*text_nodes, *table_nodes, *desc_nodes]
     _notify(
         progress_cb,
-        f"Calcul des embeddings mxbai-embed-large ({len(all_nodes)} nœuds)...",
+        f"Calcul des embeddings {config.TEXT_EMBED_MODEL} ({len(all_nodes)} nœuds)...",
         0.75,
     )
     if all_nodes:

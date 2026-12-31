@@ -13,6 +13,7 @@ dependencies = [
     "llama-index-embeddings-ollama>=0.11.0",
     "llama-index-readers-file>=0.8.0",
     "llama-index-vector-stores-postgres>=0.10.0",
+    "numpy>=2.4.6",
     "ollama>=0.6.3",
     "open-clip-torch>=4.2.2",
     "pgvector>=0.5.1",
@@ -24,4 +25,5 @@ dependencies = [
     "sqlalchemy>=2.0.59",
     "streamlit>=1.68.0",
     "torch>=2.15.0",
+    "transformers>=4.57",
 ]

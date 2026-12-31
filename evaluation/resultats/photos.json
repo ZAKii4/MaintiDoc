@@ -1,0 +1,325 @@
+{
+ "synthetique": true,
+ "resume": {
+  "recadrée, figures de réglage": {
+   "précision demandée": 3,
+   "reconnue": 3
+  },
+  "recadrée, figures nouvelles": {
+   "précision demandée": 3,
+   "ERREUR": 1,
+   "reconnue": 1
+  },
+  "floue, figures de réglage": {
+   "précision demandée": 6
+  },
+  "floue, figures nouvelles": {
+   "précision demandée": 5
+  },
+  "très floue, figures de réglage": {
+   "précision demandée": 6
+  },
+  "très floue, figures nouvelles": {
+   "précision demandée": 5
+  }
+ },
+ "details": [
+  {
+   "figure": "Figure 1-1.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "forklift",
+   "issue": "précision demandée",
+   "duree": 10.3
+  },
+  {
+   "figure": "Figure 1-1.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.6
+  },
+  {
+   "figure": "Figure 1-1.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-4.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "equipement_identifie",
+   "equipement": "fire extinguisher",
+   "issue": "reconnue",
+   "duree": 8.2
+  },
+  {
+   "figure": "Figure 1-4.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-4.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-12.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "equipement_identifie",
+   "equipement": "landing gear",
+   "issue": "reconnue",
+   "duree": 7.8
+  },
+  {
+   "figure": "Figure 1-12.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-12.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-19.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "aircraft",
+   "issue": "précision demandée",
+   "duree": 8.9
+  },
+  {
+   "figure": "Figure 1-19.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-19.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-27.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "equipement_identifie",
+   "equipement": "generator",
+   "issue": "reconnue",
+   "duree": 9.4
+  },
+  {
+   "figure": "Figure 1-27.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.2
+  },
+  {
+   "figure": "Figure 1-27.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-30.",
+   "reglage": true,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "Jackhammer",
+   "issue": "précision demandée",
+   "duree": 7.9
+  },
+  {
+   "figure": "Figure 1-30.",
+   "reglage": true,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-30.",
+   "reglage": true,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-20.",
+   "reglage": false,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "forklift",
+   "issue": "précision demandée",
+   "duree": 8.9
+  },
+  {
+   "figure": "Figure 1-20.",
+   "reglage": false,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-20.",
+   "reglage": false,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-21.",
+   "reglage": false,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "snowmobile",
+   "issue": "précision demandée",
+   "duree": 8.0
+  },
+  {
+   "figure": "Figure 1-21.",
+   "reglage": false,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-21.",
+   "reglage": false,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-28.",
+   "reglage": false,
+   "image": "recadrée",
+   "statut": "equipement_identifie",
+   "equipement": "control panel",
+   "issue": "ERREUR",
+   "duree": 7.6
+  },
+  {
+   "figure": "Figure 1-28.",
+   "reglage": false,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.2
+  },
+  {
+   "figure": "Figure 1-28.",
+   "reglage": false,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-29.",
+   "reglage": false,
+   "image": "recadrée",
+   "statut": "equipement_identifie",
+   "equipement": "Hydraulic Press",
+   "issue": "reconnue",
+   "duree": 8.3
+  },
+  {
+   "figure": "Figure 1-29.",
+   "reglage": false,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-29.",
+   "reglage": false,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  },
+  {
+   "figure": "Figure 1-33.",
+   "reglage": false,
+   "image": "recadrée",
+   "statut": "ambigue",
+   "equipement": "engine",
+   "issue": "précision demandée",
+   "duree": 8.3
+  },
+  {
+   "figure": "Figure 1-33.",
+   "reglage": false,
+   "image": "floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.1
+  },
+  {
+   "figure": "Figure 1-33.",
+   "reglage": false,
+   "image": "très floue",
+   "statut": "ambigue",
+   "equipement": "",
+   "issue": "précision demandée",
+   "duree": 0.0
+  }
+ ]
+}

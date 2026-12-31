@@ -70,6 +70,29 @@ def _save_disk_cache(cache: dict[str, str]) -> None:
     tmp.replace(path)
 
 
+def _image_message(image_path: Path, prompt: str) -> HumanMessage:
+    with Image.open(image_path) as image:
+        rgb = image.convert("RGB")
+    rgb.thumbnail((1024, 1024))
+    buffer = io.BytesIO()
+    rgb.save(buffer, "PNG")
+    data_url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    return HumanMessage(
+        content=[
+            {"type": "text", "text": prompt},
+            {"type": "image_url", "image_url": data_url},
+        ]
+    )
+
+
+def ask_vlm_json(image_path: Path, prompt: str, cache_key: str, schema: dict) -> str:
+    """Interroge le VLM avec un schéma JSON imposé. Cache en mémoire : photo d'un utilisateur."""
+    if cache_key not in _mem_cache:
+        model = _get_vlm().bind(format=schema)
+        _mem_cache[cache_key] = str(model.invoke([_image_message(image_path, prompt)]).content)
+    return _mem_cache[cache_key]
+
+
 def _ask_vlm(image_path: Path, prompt: str, cache_key: str) -> str:
     """Interroge le VLM sur une image, avec cache mémoire et disque."""
     if cache_key in _mem_cache:
@@ -79,24 +102,7 @@ def _ask_vlm(image_path: Path, prompt: str, cache_key: str) -> str:
         _mem_cache[cache_key] = disk_cache[cache_key]
         return disk_cache[cache_key]
 
-    with Image.open(image_path) as image:
-        rgb = image.convert("RGB")
-    rgb.thumbnail((1024, 1024))
-    buffer = io.BytesIO()
-    rgb.save(buffer, "PNG")
-    data_url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
-
-    response = _get_vlm().invoke(
-        [
-            HumanMessage(
-                content=[
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": data_url},
-                ]
-            )
-        ]
-    )
-    answer = str(response.content).strip()
+    answer = str(_get_vlm().invoke([_image_message(image_path, prompt)]).content).strip()
     _mem_cache[cache_key] = answer
     disk_cache[cache_key] = answer
     _save_disk_cache(disk_cache)

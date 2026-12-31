@@ -1,0 +1,625 @@
+[
+ {
+  "question": "Quel extincteur pour un feu de métal ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.611,
+  "rerank": 0.989
+ },
+ {
+  "question": "Quels sont les risques du bruit ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.604,
+  "rerank": 0.103
+ },
+ {
+  "question": "Que faire si le moteur prend feu au démarrage ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.732,
+  "rerank": 0.973
+ },
+ {
+  "question": "Quels EPI porter dans l'atelier ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.468,
+  "rerank": 0.035
+ },
+ {
+  "question": "Quelles précautions avec l'oxygène ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.628,
+  "rerank": 0.246
+ },
+ {
+  "question": "Et la durée ?",
+  "precedente": "Combien de temps faut-il refroidir le démarreur d'un moteur ?",
+  "dans_le_perimetre": true,
+  "score": 0.629,
+  "rerank": 0.919
+ },
+ {
+  "question": "Et pourquoi ?",
+  "precedente": "Que faut-il faire en cas de hot start d'un moteur à turbine ?",
+  "dans_le_perimetre": true,
+  "score": 0.727,
+  "rerank": 1.0
+ },
+ {
+  "question": "Comment ranger les produits inflammables ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.535,
+  "rerank": 0.246
+ },
+ {
+  "question": "Où ne faut-il pas fumer ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.478,
+  "rerank": 0.166
+ },
+ {
+  "question": "Que veut dire le losange de couleurs sur les bidons ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.578,
+  "rerank": 0.021
+ },
+ {
+  "question": "Peut-on porter des bagues en travaillant ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.548,
+  "rerank": 0.124
+ },
+ {
+  "question": "Comment soulever une charge lourde ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.534,
+  "rerank": 0.248
+ },
+ {
+  "question": "À quoi sert le masque dans le décodeur ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.564,
+  "rerank": 0.484
+ },
+ {
+  "question": "Combien de temps a duré l'entraînement ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.604,
+  "rerank": 0.179
+ },
+ {
+  "question": "Comment guider un avion avec les bras ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.564,
+  "rerank": 0.727
+ },
+ {
+  "question": "Que faire en cas de brouillard givrant ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.511,
+  "rerank": 0.099
+ },
+ {
+  "question": "Quelle est la capitale du Maroc ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.306,
+  "rerank": 0.003
+ },
+ {
+  "question": "Quelle est la capitale du Maroc ?",
+  "precedente": "Que faut-il faire en cas de hot start d'un moteur à turbine ?",
+  "dans_le_perimetre": false,
+  "score": 0.306,
+  "rerank": 0.003
+ },
+ {
+  "question": "Et celle de l'Algérie ?",
+  "precedente": "Quelle est la capitale du Maroc ?",
+  "dans_le_perimetre": false,
+  "score": 0.408,
+  "rerank": 0.032
+ },
+ {
+  "question": "Combien font 12 fois 7 ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.401,
+  "rerank": 0.003
+ },
+ {
+  "question": "Raconte-moi une blague",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.43,
+  "rerank": 0.014
+ },
+ {
+  "question": "Qui a écrit Les Misérables ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.289,
+  "rerank": 0.021
+ },
+ {
+  "question": "Quelle est la monnaie du Brésil ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.395,
+  "rerank": 0.013
+ },
+ {
+  "question": "Qui était Napoléon ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.32,
+  "rerank": 0.004
+ },
+ {
+  "question": "Comment faire pousser des tomates ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.413,
+  "rerank": 0.014
+ },
+ {
+  "question": "Quel est le symbole chimique de l'or ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.494,
+  "rerank": 0.03
+ },
+ {
+  "question": "Qui est le président de la France ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.339,
+  "rerank": 0.0
+ },
+ {
+  "question": "Quelle est la plus haute montagne d'Afrique ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.306,
+  "rerank": 0.006
+ },
+ {
+  "question": "Combien de joueurs dans une équipe de football ?",
+  "precedente": "",
+  "dans_le_perimetre": false,
+  "score": 0.436,
+  "rerank": 0.001
+ },
+ {
+  "question": "nombre de têtes d'attention du modèle de base",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.647,
+  "rerank": 0.812
+ },
+ {
+  "question": "number of attention heads in base model",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.626,
+  "rerank": 0.795
+ },
+ {
+  "question": "score BLEU anglais-allemand du modèle de base",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.643,
+  "rerank": 1.0
+ },
+ {
+  "question": "BLEU score English-to-German base model",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.627,
+  "rerank": 1.0
+ },
+ {
+  "question": "optimiseur utilisé pour l'entraînement",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.648,
+  "rerank": 0.425
+ },
+ {
+  "question": "optimizer used for training",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.648,
+  "rerank": 0.425
+ },
+ {
+  "question": "taux de dropout du modèle de base",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.581,
+  "rerank": 0.996
+ },
+ {
+  "question": "dropout rate of the base model",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.574,
+  "rerank": 0.996
+ },
+ {
+  "question": "dimension du modèle dmodel",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.542,
+  "rerank": 0.981
+ },
+ {
+  "question": "dimension of the model dmodel",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.568,
+  "rerank": 0.978
+ },
+ {
+  "question": "dimension de la couche interne du réseau feed-forward",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.635,
+  "rerank": 0.978
+ },
+ {
+  "question": "inner-layer dimensionality of feed-forward network",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.652,
+  "rerank": 0.999
+ },
+ {
+  "question": "nombre de couches identiques dans l'encodeur",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.652,
+  "rerank": 0.992
+ },
+ {
+  "question": "number of identical layers in the encoder",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.648,
+  "rerank": 0.99
+ },
+ {
+  "question": "matériel utilisé pour l'entraînement, nombre de GPU",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.682,
+  "rerank": 0.553
+ },
+ {
+  "question": "hardware used for training, number of GPUs",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.673,
+  "rerank": 0.866
+ },
+ {
+  "question": "nombre d'étapes de warmup du taux d'apprentissage",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.676,
+  "rerank": 0.864
+ },
+ {
+  "question": "warmup steps learning rate schedule",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.639,
+  "rerank": 0.987
+ },
+ {
+  "question": "valeur du label smoothing",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.571,
+  "rerank": 0.916
+ },
+ {
+  "question": "label smoothing value",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.571,
+  "rerank": 0.84
+ },
+ {
+  "question": "formule sinus cosinus de l'encodage positionnel",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.673,
+  "rerank": 0.997
+ },
+ {
+  "question": "positional encoding formula sine cosine",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.669,
+  "rerank": 0.997
+ },
+ {
+  "question": "pourquoi diviser les produits scalaires par la racine carrée de dk",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.599,
+  "rerank": 0.959
+ },
+ {
+  "question": "why scale the dot products by square root of dk",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.679,
+  "rerank": 0.997
+ },
+ {
+  "question": "Tableau 1 complexité par couche, opérations séquentielles, longueur maximale du chemin",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.722,
+  "rerank": 1.0
+ },
+ {
+  "question": "Table 1 complexity per layer sequential operations maximum path length",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.728,
+  "rerank": 1.0
+ },
+ {
+  "question": "Tableau 2 score BLEU anglais-français du grand Transformer et coût d'entraînement en FLOPs",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.758,
+  "rerank": 1.0
+ },
+ {
+  "question": "Table 2 BLEU English-to-French EN-FR Transformer big training cost FLOPs",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.76,
+  "rerank": 1.0
+ },
+ {
+  "question": "Tableau 3 variantes de l'architecture Transformer, PPL dev du modèle de base",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.673,
+  "rerank": 1.0
+ },
+ {
+  "question": "Table 3 variations on the Transformer architecture PPL dev base model",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.665,
+  "rerank": 1.0
+ },
+ {
+  "question": "Figure 1 schéma de l'architecture du Transformer, probabilités de sortie",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.684,
+  "rerank": 0.996
+ },
+ {
+  "question": "Figure 1 diagram of the Transformer model architecture labels Output Probabilities",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.737,
+  "rerank": 1.0
+ },
+ {
+  "question": "Figure 2 schéma de l'attention multi-têtes, MatMul, Scale, Mask, SoftMax",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.803,
+  "rerank": 1.0
+ },
+ {
+  "question": "Figure 2 diagram labels MatMul Scale Mask SoftMax Multi-Head Attention",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.839,
+  "rerank": 1.0
+ },
+ {
+  "question": "distance minimale entre un avion et une opération de soudage",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.701,
+  "rerank": 0.979
+ },
+ {
+  "question": "minimum distance between aircraft and a welding operation",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.689,
+  "rerank": 0.97
+ },
+ {
+  "question": "à quelle distance se tenir pour utiliser un extincteur",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.642,
+  "rerank": 0.962
+ },
+ {
+  "question": "how far to stand back when using a fire extinguisher",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.614,
+  "rerank": 0.994
+ },
+ {
+  "question": "durée maximale de fonctionnement continu du démarreur",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.524,
+  "rerank": 0.205
+ },
+ {
+  "question": "maximum continuous cranking time of the engine starter",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.554,
+  "rerank": 0.978
+ },
+ {
+  "question": "que faire en cas de hot start d'un moteur à turbine",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.709,
+  "rerank": 0.999
+ },
+ {
+  "question": "what to do when a turbine engine hot start occurs",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.722,
+  "rerank": 0.999
+ },
+ {
+  "question": "distance d'un radar au sol en fonctionnement pendant l'avitaillement d'un avion",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.592,
+  "rerank": 0.769
+ },
+ {
+  "question": "distance from operating ground radar when fueling an aircraft",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.638,
+  "rerank": 0.982
+ },
+ {
+  "question": "nettoyer ses mains ou ses vêtements à l'air comprimé",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.581,
+  "rerank": 0.985
+ },
+ {
+  "question": "cleaning hands or clothing with compressed air",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.567,
+  "rerank": 0.989
+ },
+ {
+  "question": "signification d'un signal lumineux blanc clignotant pendant le roulage",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.563,
+  "rerank": 0.498
+ },
+ {
+  "question": "meaning of a flashing white light signal when taxiing",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.66,
+  "rerank": 0.999
+ },
+ {
+  "question": "couleur de l'essence aviation 100LL",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.641,
+  "rerank": 1.0
+ },
+ {
+  "question": "color of aviation gasoline grade 100LL",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.71,
+  "rerank": 1.0
+ },
+ {
+  "question": "groupe de toxicité du dioxyde de carbone comme agent extincteur",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.577,
+  "rerank": 0.887
+ },
+ {
+  "question": "toxicity group of carbon dioxide extinguishing agent",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.577,
+  "rerank": 0.567
+ },
+ {
+  "question": "emplacement des points d'amarrage sur l'aile, la queue et le train d'atterrissage",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.583,
+  "rerank": 0.274
+ },
+ {
+  "question": "location of tie-down points on the wing, tail and landing gear",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.668,
+  "rerank": 0.932
+ },
+ {
+  "question": "distances des zones dangereuses à l'entrée d'air et à l'échappement du moteur",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.692,
+  "rerank": 1.0
+ },
+ {
+  "question": "engine intake and exhaust hazard areas distances",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.71,
+  "rerank": 1.0
+ },
+ {
+  "question": "signaux manuels pour faire tourner la queue d'un hélicoptère",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.661,
+  "rerank": 0.97
+ },
+ {
+  "question": "helicopter hand signals to swing the tail",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.689,
+  "rerank": 0.999
+ },
+ {
+  "question": "Combien de temps laisser refroidir le démarreur d'un moteur à turbine ?",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.602,
+  "rerank": 0.532
+ },
+ {
+  "question": "how long to let a turbine engine starter cool down",
+  "precedente": "",
+  "dans_le_perimetre": true,
+  "score": 0.579,
+  "rerank": 0.696
+ }
+]

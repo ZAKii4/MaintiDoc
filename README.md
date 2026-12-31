@@ -2,7 +2,7 @@
 
 MaintiDoc répond aux questions d'un technicien à partir de manuels PDF : texte, tableaux et figures. Chaque réponse cite ses pages. Tout fonctionne en local, avec des modèles open source.
 
-Projet de la première partie du module du Pr. Youssfi (EMSI, 5IIR).
+Projet du module du Pr. Youssfi (EMSI, 5IIR).
 
 ![Réponse à une question de procédure, avec ses sources](docs/04-procedure-sources.png)
 
@@ -52,8 +52,16 @@ Pour une autre adresse, copie `.env.example` en `.env` et modifie `MAINTIDOC_DSN
 ```bash
 ollama pull qwen3:8b
 ollama pull qwen2.5vl:3b
-ollama pull mxbai-embed-large
+ollama pull bge-m3
 ```
+
+Le reranker (environ 490 Mo) reclasse les passages trouvés. Sans lui, MaintiDoc fonctionne, avec un classement moins bon :
+
+```bash
+uv run python -m maintidoc.reranker
+```
+
+La version adaptée à nos documents n'est pas dans le dépôt. Elle se refait à partir du jeu synthétique, avec `uv run python -m evaluation.entrainer_reranker`. Voir [sa carte](models/reranker-maintidoc.md).
 
 Le modèle CLIP (ViT-B-32) se télécharge seul à la première utilisation.
 
@@ -82,7 +90,7 @@ Ouvre <http://localhost:8501>. Garde `--server.address localhost` : sans cette o
 uv run python -m pytest maintidoc/tests
 ```
 
-Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
+Compte environ 12 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
 
 ## Architecture
 
@@ -93,14 +101,17 @@ Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles
  ingestion.py ----- LlamaIndex + PyMuPDF : texte, tableaux, figures
   |                        |
   |                        +--> vision.py      description des photos (qwen2.5vl:3b)
-  |                        +--> embeddings.py  mxbai (texte, 1024) et CLIP (image, 512)
+  |                        +--> embeddings.py  bge-m3 (texte, 1024) et CLIP (image, 512)
   v
  PostgreSQL 17 + pgvector (port 5433)
-  documents | data_maintidoc_chunks | images_clip
+  documents | data_maintidoc_chunks_bge_m3 | images_clip
   ^
   | filtre SQL sur le niveau d'accès
   |
  retrieval.py ----- search_text, search_images
+  ^
+  |
+ fusion.py -------- texte + tableaux + figures, puis reranker.py
   ^
   | 3 recherches au plus par question
   |
@@ -117,15 +128,18 @@ Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles
 | `ingestion.py` | Du PDF à la base |
 | `vision.py`, `embeddings.py` | Modèles de vision et vecteurs |
 | `retrieval.py` | Recherche, sans LLM |
+| `fusion.py`, `reranker.py` | Réunion des résultats par rang, puis reclassement |
+| `photo.py`, `uploads.py` | Analyse d'une photo, contrôle des images reçues |
 | `agent.py`, `schemas.py` | Agent, outils et sortie structurée |
 | `app.py` | Interface |
+| `evaluation/` | Jeux de questions, mesures, entraînement du reranker |
 
 ## Réponse à l'énoncé
 
 | Exigence | Réalisation |
 | --- | --- |
 | 1. PDF avec texte, images et tableaux | Manuel de la FAA (28 pages, 4 tableaux, 29 figures) et article (11 pages, 3 tableaux, 3 figures) |
-| 2. LlamaIndex, embeddings open source, PGVector | `ingestion.py`, `mxbai-embed-large`, `PGVectorStore` |
+| 2. LlamaIndex, embeddings open source, PGVector | `ingestion.py`, `bge-m3`, `PGVectorStore` |
 | 3. CLIP et descriptions d'images indexées | Table `images_clip`, et descriptions indexées comme du texte |
 | 4. RAG avec Qwen via Ollama | `qwen3:8b`, réponses fondées sur les passages retrouvés |
 | 5. Interface Streamlit | `app.py` |
@@ -137,7 +151,7 @@ Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 13 questions sur 13 |
 | Bon passage dans les 5 premiers, article | 16 questions sur 17 |
-| Tests automatiques | 51 réussis sur 51 |
+| Tests automatiques | 69 réussis sur 69 |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
 
@@ -166,4 +180,4 @@ Les questions sont dans `maintidoc/tests/questions_manuel.json` et `maintidoc/te
 | [Valeur d'un tableau](docs/05-valeur-tableau.png) | [Question sur une figure](docs/06-figure.png) |
 | [PostgreSQL arrêté](docs/07-erreur-postgresql.png) | |
 
-Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport](docs/RAPPORT.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).
+Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport de la partie 1](docs/RAPPORT.md), [celui de l'étape 2](docs/RAPPORT_ETAPE2.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).

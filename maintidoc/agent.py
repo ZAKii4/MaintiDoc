@@ -23,7 +23,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BeforeValidator, Field
 
-from maintidoc import config, retrieval
+from maintidoc import config, fusion, photo, retrieval
 from maintidoc.schemas import clean_answer, structure_answer
 
 
@@ -103,8 +103,9 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
 ABSENT_ANSWER: str = "Cette information n'est pas présente dans le document."
 OUT_OF_SCOPE_ANSWER: str = "Cette question sort du périmètre des documents indexés."
 # Meilleur score des recherches en français et en anglais, mesuré sur des questions des deux types.
-# En français seul, les questions dans le périmètre et hors sujet se chevauchent.
-RELEVANT_SCORE = 0.55
+# Chaque modèle a son échelle de scores : le seuil de l'un ne vaut rien pour l'autre (D26).
+RELEVANT_SCORES = {"mxbai-embed-large": 0.55, "bge-m3": 0.45}
+RELEVANT_SCORE = RELEVANT_SCORES.get(config.TEXT_EMBED_MODEL, 0.55)
 # Les scores sont plus hauts en anglais : à 5 passages, un tableau trouvé seulement en français
 # serait perdu. La première recherche en garde 8 ; les suivantes 5, pour rester sous NUM_CTX.
 FIRST_SEARCH_PASSAGES = 8
@@ -229,13 +230,18 @@ def _translate(query: str) -> str:
     return lines[0].strip(' "«»') if lines else ""
 
 
+def _order(item: dict[str, Any]) -> float:
+    """Note du reranker si elle existe, sinon score de similarité."""
+    return item["rerank"] if "rerank" in item else item["score"]
+
+
 def _merge(*result_lists: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
     """Réunit des résultats en gardant le meilleur score de chaque fragment."""
     best: dict[Any, dict[str, Any]] = {}
     for item in (item for results in result_lists for item in results):
-        if item["id"] not in best or item["score"] > best[item["id"]]["score"]:
+        if item["id"] not in best or _order(item) > _order(best[item["id"]]):
             best[item["id"]] = item
-    return sorted(best.values(), key=lambda item: item["score"], reverse=True)[:k]
+    return sorted(best.values(), key=_order, reverse=True)[:k]
 
 
 def search_bilingual(
@@ -247,16 +253,11 @@ def search_bilingual(
 ) -> tuple[str, list[dict[str, Any]]]:
     """Cherche la requête et sa traduction anglaise. Renvoie la version anglaise et les résultats.
 
-    k passages sont cherchés par langue, et les k meilleurs de l'ensemble sont gardés.
+    Texte, tableaux et figures sont réunis par rang puis reclassés (fusion.py) ; k sont gardés.
     """
-    results = retrieval.search_text(query=query, kinds=kinds, k=k, user_level=user_level)
-    if _is_english(query):
-        return query, results
-    english = _translate(query)
-    if not english or english.lower() == query.lower():
-        return query, results
-    translated = retrieval.search_text(query=english, kinds=kinds, k=k, user_level=user_level)
-    return english, _merge(results, translated, k=k)
+    english = query if _is_english(query) else _translate(query) or query
+    queries = list({q.lower(): q for q in (query, english)}.values())
+    return english, fusion.search(queries, english, kinds, k=k, user_level=user_level)
 
 
 def _search_relevant(
@@ -278,9 +279,7 @@ def _search_relevant(
         prompt = REWRITE_PROMPT.format(previous=ctx.previous_question or "none", question=question)
         rewritten = str(_chat_model().invoke(prompt).content).strip()
         if rewritten and rewritten.lower() not in (query.lower(), english.lower()):
-            again = retrieval.search_text(
-                query=rewritten, kinds=kinds, k=5, user_level=ctx.user_level
-            )
+            again = fusion.search([rewritten], rewritten, kinds, k=5, user_level=ctx.user_level)
             if _top_score(again) > _top_score(results):
                 english = rewritten
             results = _merge(results, again, k=keep)
@@ -356,12 +355,12 @@ def search_figures(
     query: str = "",
     image_path: str = "",
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Search document figures and diagrams using CLIP (by English text `query` OR by `image_path`).
+    """Search document figures and diagrams (by text `query` OR by `image_path`).
 
     Call this tool when the user provides an image file or asks specifically about a figure/diagram.
 
     Args:
-        query: Short English visual query when searching figures by text.
+        query: Short visual query when searching figures by text.
         image_path: Path to a query image file when provided by the user.
     """
     ctx = _get_turn_ctx()
@@ -394,11 +393,8 @@ def search_figures(
                     )
             combined = [*fig_results, *extra_text]
         elif query.strip():
-            combined = retrieval.search_images(
-                text=query.strip(),
-                k=2,
-                user_level=ctx.user_level,
-            )
+            # CLIP et descriptions réunis : bien meilleur que CLIP seul sur nos figures
+            _, combined = search_bilingual(query.strip(), ["image"], k=2, user_level=ctx.user_level)
         else:
             return "Search error: provide either `query` or `image_path`.", []
     except Exception as exc:
@@ -479,6 +475,10 @@ COURTESY_WORDS = set(
     "bonjour bonsoir salut coucou hello merci beaucoup au revoir bonne journée soirée "
     "ça va comment vas tu allez vous à toi et bien".split()
 )
+def _is_greeting(question: str) -> bool:
+    return set(re.findall(r"\w+", question.lower())) <= COURTESY_WORDS
+
+
 SEARCH_REMINDER = (
     "You answered without reading the documents. Call `search_document` now with an English query."
 )
@@ -537,9 +537,6 @@ def _limit_history(
     return handler(request.override(messages=_trim_history(request.messages)))
 
 
-SAME_IMAGE_SCORE = 0.95  # similarité CLIP à partir de laquelle deux images sont la même figure
-
-
 @wrap_model_call
 def _require_search(
     request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
@@ -550,7 +547,7 @@ def _require_search(
     if not isinstance(last, HumanMessage) or response.result[-1].tool_calls:
         return response
     question = str(last.content)
-    if set(re.findall(r"\w+", question.lower())) <= COURTESY_WORDS:
+    if _is_greeting(question):
         return response
     response = handler(
         request.override(messages=[*request.messages, HumanMessage(content=SEARCH_REMINDER)])
@@ -591,7 +588,7 @@ def _normalize_absence(answer: str, question: str) -> str:
 def _add_original_caption(answer: str, figures: list[dict[str, Any]]) -> str:
     """Ajoute la légende d'origine quand l'image fournie est une figure du document."""
     best = max(figures, key=lambda figure: figure.get("score") or 0.0, default=None)
-    if best is None or (best.get("score") or 0.0) < SAME_IMAGE_SCORE:
+    if best is None or (best.get("score") or 0.0) < photo.SAME_IMAGE_SCORE:
         return answer
     caption = best["legende"].split(" [This image")[0].strip()
     if not caption or caption in answer:
@@ -650,6 +647,34 @@ def _write_audit_log(
         fp.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def _clarification_result(
+    analysis: photo.PhotoAnalysis,
+    figures: list[dict[str, Any]],
+    thread_id: str,
+    user_level: str,
+    started: float,
+) -> dict[str, Any]:
+    """Photo ambiguë : le code pose la question, et le LLM n'est pas appelé."""
+    duree = time.time() - started
+    structure = structure_answer(analysis.clarification, figures, clarification=True)
+    _write_audit_log(
+        thread_id=thread_id,
+        user_level=user_level,
+        appels=[],
+        n_sources=len(figures),
+        n_figures=len(figures),
+        duree=duree,
+    )
+    return {
+        "reponse": structure.reponse,
+        "appels": [],
+        "sources": figures,
+        "figures": figures,
+        "duree": duree,
+        "structure": structure,
+    }
+
+
 def ask(
     question: str,
     thread_id: str = "default",
@@ -662,7 +687,21 @@ def ask(
     lvl = config.validate_access_level(user_level)
     img_str = str(image_path) if image_path else ""
     user_prompt = question.strip()
+    started = time.time()
     if img_str:
+        # Un chemin non autorisé n'est jamais ouvert : la même règle s'applique dans l'outil
+        allowed = _allowed_image_file(img_str)
+        if allowed:
+            analysis, near = photo.analyze(
+                allowed, user_level=lvl, relevant_score=RELEVANT_SCORE
+            )
+            if analysis.statut == "ambigue":
+                return _clarification_result(analysis, near, thread_id, lvl, started)
+            if analysis.equipement:
+                user_prompt += (
+                    f"\n\n[Photo : le modèle de vision y voit « {analysis.equipement} ». "
+                    "Cherche cet équipement avec search_document.]"
+                )
         user_prompt = (
             f"{user_prompt}\n\n[Image fournie par l'utilisateur — utilise search_figures "
             f"avec image_path=\"{img_str}\"]"
@@ -677,7 +716,6 @@ def ask(
     token = _turn_ctx_var.set(ctx)
     graph = agent_graph if agent_graph is not None else _get_default_agent()
 
-    t0 = time.time()
     try:
         state = graph.invoke(
             {"messages": [HumanMessage(content=user_prompt)]},
@@ -688,7 +726,7 @@ def ask(
         )
     finally:
         _turn_ctx_var.reset(token)
-    duree = time.time() - t0
+    duree = time.time() - started
 
     messages = state.get("messages", [])
     last_human_idx = max(
@@ -735,7 +773,10 @@ def ask(
         reponse = _add_original_caption(reponse, figures)
     # Dernière étape : le texte ne change plus après le contrôle des citations
     structure = structure_answer(
-        reponse, sources, absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER)
+        reponse,
+        sources,
+        absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER),
+        greeting=not img_str and _is_greeting(question),
     )
 
     _write_audit_log(

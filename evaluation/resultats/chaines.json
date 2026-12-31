@@ -1,0 +1,118 @@
+{
+ "bge-m3 | bilingue": {
+  "fr": {
+   "rang_1": 24,
+   "top_5": 28,
+   "MRR@10": 0.864
+  },
+  "en": {
+   "rang_1": 26,
+   "top_5": 29,
+   "MRR@10": 0.915
+  },
+  "hors_top_5": [
+   "M03-fr:7",
+   "M13-fr:9",
+   "M13-en:9"
+  ],
+  "seuil sur score": {
+   "seuil": 0.494,
+   "rejets_a_tort": 0,
+   "acceptes_a_tort": 0,
+   "min_dedans": 0.494,
+   "max_dehors": 0.494
+  }
+ },
+ "bge-m3 | fusion": {
+  "fr": {
+   "rang_1": 8,
+   "top_5": 24,
+   "MRR@10": 0.456
+  },
+  "en": {
+   "rang_1": 9,
+   "top_5": 24,
+   "MRR@10": 0.482
+  },
+  "hors_top_5": [
+   "Q05-fr:8",
+   "Q05-en:7",
+   "Q07-en:6",
+   "Q10-fr:6",
+   "Q10-en:6",
+   "Q11-fr:6",
+   "Q11-en:6",
+   "M03-fr:None",
+   "M03-en:9",
+   "M05-fr:8",
+   "M13-fr:None",
+   "M13-en:None"
+  ],
+  "seuil sur score": {
+   "seuil": 0.443,
+   "rejets_a_tort": 0,
+   "acceptes_a_tort": 1,
+   "min_dedans": 0.465,
+   "max_dehors": 0.494
+  }
+ },
+ "bge-m3 | fusion + reranker initial": {
+  "fr": {
+   "rang_1": 25,
+   "top_5": 29,
+   "MRR@10": 0.898
+  },
+  "en": {
+   "rang_1": 27,
+   "top_5": 30,
+   "MRR@10": 0.942
+  },
+  "hors_top_5": [
+   "M09-fr:9"
+  ],
+  "seuil sur score": {
+   "seuil": 0.436,
+   "rejets_a_tort": 0,
+   "acceptes_a_tort": 1,
+   "min_dedans": 0.468,
+   "max_dehors": 0.494
+  },
+  "seuil sur rerank": {
+   "seuil": 0.03,
+   "rejets_a_tort": 1,
+   "acceptes_a_tort": 0,
+   "min_dedans": 0.021,
+   "max_dehors": 0.03
+  }
+ },
+ "bge-m3 | fusion + reranker adapte": {
+  "fr": {
+   "rang_1": 28,
+   "top_5": 28,
+   "MRR@10": 0.943
+  },
+  "en": {
+   "rang_1": 26,
+   "top_5": 30,
+   "MRR@10": 0.917
+  },
+  "hors_top_5": [
+   "Q01-fr:6",
+   "M09-fr:9"
+  ],
+  "seuil sur score": {
+   "seuil": 0.478,
+   "rejets_a_tort": 1,
+   "acceptes_a_tort": 0,
+   "min_dedans": 0.468,
+   "max_dehors": 0.477
+  },
+  "seuil sur rerank": {
+   "seuil": 0.001,
+   "rejets_a_tort": 1,
+   "acceptes_a_tort": 4,
+   "min_dedans": 0.0,
+   "max_dehors": 0.085
+  }
+ }
+}

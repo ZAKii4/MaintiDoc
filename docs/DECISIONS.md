@@ -106,3 +106,53 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 - L'outil lit tout ce qui est indexé sur une page donnée. Le filtre d'accès reste en SQL.
 - Si plusieurs documents ont cette page, l'outil demande lequel, au lieu de choisir à la place de l'utilisateur.
 - Le score affiché est « page demandée » : la page n'est pas comparée à une question.
+
+# Étape 2
+
+## D19. bge-m3 à la place de mxbai
+
+- **Mesure** : 30 questions écrites à la main, sur les mêmes 191 passages. En français sans traduction, le MRR@10 passe de 0,510 à 0,852 ; en anglais, de 0,852 à 0,915.
+- **Nuance** : dans la chaîne complète (traduction et reranker), les deux modèles sont presque à égalité. Le choix repose surtout sur les questions en français.
+- **Conséquence** : chaque modèle a sa table, car leurs vecteurs ne sont pas comparables. Changer de modèle demande de réindexer. L'ancienne table reste en base et n'est plus lue.
+
+## D20. Figures : traduction puis CLIP, sans encodeur multilingue
+
+- **Tailles réelles** : l'encodeur `clip-ViT-B-32-multilingual-v1` fait 539 Mo, mais il est aligné sur les images du CLIP d'OpenAI (605 Mo), pas sur le nôtre. Le total dépasse la limite de 1 Go. La variante LAION multilingue fait 1,47 Go.
+- **Choix** : la question est traduite, puis envoyée à CLIP et aux descriptions indexées. Sur 24 questions, le MRR@10 est de 0,523 avec CLIP en français, 0,671 avec la traduction et 0,813 avec la fusion.
+
+## D21. Fusion par rang, seulement avec le reranker ou pour les figures
+
+- **Constat** : la fusion seule fait tomber le MRR@10 en français de 0,864 à 0,456. Les figures et tableaux ajoutés prennent la place des bons textes.
+- **Choix** : elle sert à réunir 20 candidats que le reranker relit. Sans reranker, le texte est classé par similarité.
+
+## D22. Petit reranker au lieu de bge-reranker-v2-m3
+
+- **Raison** : `bge-reranker-v2-m3` pèse 2,27 Go. Avec bge-m3 (1,2 Go), le total dépasse le budget de téléchargement de 3 Go et laisse moins de 6 Go de disque.
+- **Choix** : `mmarco-mMiniLMv2-L12-H384-v1`, multilingue, 471 Mo, licence Apache 2.0.
+- **Bibliothèque** : `transformers` directement, sans `sentence-transformers`, qui n'apporterait ici qu'une dépendance de plus.
+
+## D23. Paires synthétiques
+
+- **Méthode** : `qwen3:8b` écrit des questions avec une citation exacte. Le code rejette une citation absente du passage, une question vague (« la figure », « le texte ») et les doublons.
+- **Fuites** : la séparation se fait par page. Les mauvais exemples de l'entraînement viennent aussi des seules pages d'entraînement.
+- **Limite** : le même LLM écrit les paires d'entraînement et de test. Un gain sur ces paires peut venir du style des questions ; les 30 questions écrites à la main servent de contrôle.
+
+## D24. Photo ambiguë : le code décide, pas le LLM
+
+- **Règle** : une photo presque unie, floue, non reconnue, absente des documents, ou dont le nom n'est pas confirmé par une figure proche donne une question explicite, sans appel au LLM de réponse.
+- **Première version abandonnée** : `qwen2.5vl:3b` jugeait lui-même la netteté. Il répondait « unclear » même sur une photo nette d'extincteur qu'il nommait bien. L'application demandait donc toujours une précision, et l'évaluation affichait un 12 sur 12 trompeur.
+- **Version retenue** : la netteté est calculée (laplacien : 19 ou plus pour les figures nettes, 2 au plus pour les floues, seuil à 6). Le nom donné par le modèle doit s'accorder avec les figures que CLIP trouve de son côté.
+- **Limite** : un nom faux peut encore passer. Sur 5 figures jamais utilisées pour le réglage, « control panel » a été affirmé à tort.
+
+## D25. Le reranker initial reste le choix par défaut
+
+- **Mesure** : sur les 153 paires synthétiques de test, le modèle adapté passe devant (MRR@10 de 0,879 contre 0,837). Sur les 30 questions écrites à la main, posées en deux langues, il recule (0,868 contre 0,899 ; nDCG@5 de 0,845 contre 0,888).
+- **Chaîne complète, avec traduction** : résultat partagé. L'adapté gagne en français (0,943 contre 0,898), perd en anglais (0,917 contre 0,942), et place 58 questions sur 60 dans le top 5 au lieu de 59.
+- **Choix** : `initial`. Les questions écrites à la main ressemblent plus à l'usage réel, et un gain visible surtout sur des questions écrites par le même LLM peut venir de leur style. Ces écarts portent sur 1 à 3 questions : ils ne prouvent pas une vraie différence.
+- **Conséquence** : le modèle adapté reste disponible avec `MAINTIDOC_RERANKER=adapte`.
+
+## D26. Un seuil de pertinence par modèle d'embedding
+
+- **Mesure** avec bge-m3, sur 89 questions, recherche et reformulation comprises : la question valide la plus faible a 0,468 ; les hors sujet ont 0,494 (« symbole chimique de l'or »), puis 0,436.
+- **Choix** : 0,45 pour bge-m3. Aucune question valide n'est rejetée, 1 hors sujet sur 13 passe : le même qu'avec mxbai, dont le seuil reste à 0,55.
+- **Limite** : le seuil est choisi et mesuré sur les mêmes questions, et la marge est étroite (0,436 à 0,468).
