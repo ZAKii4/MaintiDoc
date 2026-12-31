@@ -175,8 +175,6 @@ def ingest_pdf(
     _notify(progress_cb, "Extraction des tableaux et des figures...", 0.25)
     doc_img_dir = config.IMAGES_DIR / document_id[:16]
     doc_img_dir.mkdir(parents=True, exist_ok=True)
-    for old_png in doc_img_dir.glob("page_*.png"):
-        old_png.unlink()
 
     table_nodes: list[TextNode] = []
     table_pages: list[int] = []
@@ -306,50 +304,47 @@ def ingest_pdf(
         for node, vec in zip(all_nodes, node_vecs):
             node.embedding = vec
 
-    # 5. Écriture transactionnelle idempotente (purge stricte par document_id SHA-256)
+    # 5. Purge (par document_id SHA-256) et insertion dans une seule transaction
     _notify(progress_cb, "Enregistrement transactionnel dans PostgreSQL / PGVector...", 0.90)
-    with db.get_connection(dsn) as conn:
-        with conn.transaction():
-            db.purge_document(conn, document_id)
+    with db.document_transaction(dsn) as (conn, store):
+        db.purge_document(conn, document_id)
+        conn.execute(
+            """
+            INSERT INTO documents (document_id, filename, n_pages, version, access_level)
+            VALUES (%s, %s, %s, %s, %s);
+            """,
+            (document_id, filename, n_pages, doc_version, access_lvl),
+        )
+        for row in image_rows:
             conn.execute(
                 """
-                INSERT INTO documents (document_id, filename, n_pages, version, access_level)
-                VALUES (%s, %s, %s, %s, %s);
-                """,
-                (document_id, filename, n_pages, doc_version, access_lvl),
-            )
-            for row in image_rows:
-                conn.execute(
-                    """
-                    INSERT INTO images_clip (
-                      image_id, document_id, page, chemin, legende, description,
-                      version, access_level, source, embedding
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
-                    """,
-                    (
-                        row["image_id"],
-                        document_id,
-                        row["page"],
-                        row["rel_path"],
-                        row["legende"],
-                        row["description"],
-                        doc_version,
-                        access_lvl,
-                        filename,
-                        row["embedding"],
-                    ),
+                INSERT INTO images_clip (
+                  image_id, document_id, page, chemin, legende, description,
+                  version, access_level, source, embedding
                 )
-
-    store = db.get_pg_vector_store(perform_setup=False, dsn=dsn)
-    try:
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+                """,
+                (
+                    row["image_id"],
+                    document_id,
+                    row["page"],
+                    row["rel_path"],
+                    row["legende"],
+                    row["description"],
+                    doc_version,
+                    access_lvl,
+                    filename,
+                    row["embedding"],
+                ),
+            )
         if all_nodes:
             store.add(all_nodes)
-    except Exception:
-        with db.get_connection(dsn) as conn:
-            with conn.transaction():
-                db.purge_document(conn, document_id)
-        raise
+
+    # Les anciennes images ne sont supprimées qu'une fois la nouvelle version validée
+    kept_images = {row["img_filename"] for row in image_rows}
+    for old_png in doc_img_dir.glob("page_*.png"):
+        if old_png.name not in kept_images:
+            old_png.unlink()
 
     _notify(progress_cb, "Indexation terminée.", 1.0)
     return {

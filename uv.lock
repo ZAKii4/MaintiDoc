@@ -5135,6 +5135,7 @@ dependencies = [
     { name = "pymupdf" },
     { name = "pytest" },
     { name = "python-dotenv" },
+    { name = "sqlalchemy" },
     { name = "streamlit" },
     { name = "torch" },
 ]
@@ -5167,6 +5168,7 @@ requires-dist = [
     { name = "pymupdf", specifier = ">=2.2" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "sqlalchemy", specifier = ">=2.0.59" },
     { name = "streamlit", specifier = ">=1.68.0" },
     { name = "torch", specifier = ">=2.15.0" },
 ]

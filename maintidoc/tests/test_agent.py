@@ -192,3 +192,64 @@ def test_missing_terms_are_flagged_only_when_absent_from_sources() -> None:
     # Sigle français traduit par le LLM, et mots ordinaires : rien à signaler
     assert missing("Quels EPI porter ?", "PPE to wear") == []
     assert missing("Quel est le Dropout du modèle ?", "Dropout rate") == []
+
+
+def test_image_path_outside_allowed_dirs_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sans LLM : seules les images de IMAGES_DIR et UPLOADS_DIR sont lisibles par l'outil."""
+    images, uploads = tmp_path / "images", tmp_path / "uploads"
+    images.mkdir()
+    uploads.mkdir()
+    monkeypatch.setattr(config, "IMAGES_DIR", images)
+    monkeypatch.setattr(config, "UPLOADS_DIR", uploads)
+
+    outside = tmp_path / "secret.png"
+    outside.write_bytes(b"secret")
+    link = uploads / "lien.png"
+    link.symlink_to(outside)
+    photo = uploads / "photo.png"
+    photo.write_bytes(b"photo")
+    figure = images / "page_004_image_104.png"
+    figure.write_bytes(b"figure")
+
+    opened: list[str] = []
+
+    def fake_search_images(*, image: str, **_: object) -> list[dict]:
+        opened.append(image)
+        return []
+
+    monkeypatch.setattr(agent.retrieval, "search_images", fake_search_images)
+
+    def call(image_path: str, default: str = "") -> str:
+        tok = agent._turn_ctx_var.set(agent._TurnContext(default_image_path=default))
+        try:
+            text, artifact = agent.search_figures.func(image_path=image_path)
+        finally:
+            agent._turn_ctx_var.reset(tok)
+        assert artifact == []
+        return text
+
+    refused = (
+        "/etc/hosts",
+        "../../",
+        "../../../../../../etc/hosts",
+        str(outside),
+        f"{uploads}/../secret.png",
+        str(link),
+        str(uploads),
+        "~compte_inexistant/x.png",
+        "nul\0octet.png",
+    )
+    for bad in refused:
+        assert "Image path refused" in call(bad), bad
+    # Un chemin interdit reste refusé même si une image valide a été fournie, ou s'il vient de ask()
+    assert "Image path refused" in call("/etc/hosts", default=str(photo))
+    assert "Image path refused" in call("", default="/etc/hosts")
+    assert opened == []
+
+    # Les chemins légitimes, et la réparation d'un chemin déformé par le LLM, fonctionnent toujours
+    call(str(photo))
+    call("/chemin/deforme/photo.png", default=str(photo))
+    call("/chemin/deforme/page_004_image_104.png")
+    assert opened == [str(photo.resolve()), str(photo.resolve()), str(figure.resolve())]

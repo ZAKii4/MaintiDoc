@@ -93,6 +93,9 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
 
 
 ABSENT_ANSWER: str = "Cette information n'est pas présente dans le document."
+IMAGE_PATH_REFUSED: str = (
+    "Image path refused: only figures of indexed documents and uploaded images can be used."
+)
 
 
 def _missing_terms(question: str, query: str, results: list[dict[str, Any]]) -> list[str]:
@@ -116,24 +119,53 @@ def _missing_terms(question: str, query: str, results: list[dict[str, Any]]) -> 
     return missing
 
 
-def _resolve_image_path(raw_path: str, query_text: str, fallback_path: str) -> str:
-    """Résout le chemin d'une image requête même si le LLM l'a placé dans query ou l'a tronqué."""
-    for candidate in (raw_path.strip(), fallback_path.strip()):
-        if candidate:
-            p = Path(candidate).expanduser()
-            if p.is_file():
-                return str(p)
-            rel = config.PROJECT_ROOT / p
-            if rel.is_file():
-                return str(rel)
+def _allowed_image_file(raw_path: str | Path) -> str | None:
+    """Renvoie le chemin réel si c'est un fichier de IMAGES_DIR ou UPLOADS_DIR, sinon None."""
+    try:
+        # Un chemin relatif part de la racine du projet ; resolve() suit les « .. » et les liens
+        path = (config.PROJECT_ROOT / Path(raw_path).expanduser()).resolve()
+        roots = (config.IMAGES_DIR.resolve(), config.UPLOADS_DIR.resolve())
+        if any(path.is_relative_to(root) for root in roots) and path.is_file():
+            return str(path)
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return None
 
-    match = re.search(r"page_\d+_image_\d+\.png", f"{raw_path} {query_text}")
+
+def _path_exists(raw_path: str) -> bool:
+    try:
+        return (config.PROJECT_ROOT / Path(raw_path).expanduser()).exists()
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def _resolve_image_path(raw_path: str, query_text: str, fallback_path: str) -> str:
+    """Résout le chemin d'une image requête, limité à IMAGES_DIR et UPLOADS_DIR.
+
+    Un chemin inexistant (déformé par le LLM) est réparé avec l'image fournie par l'utilisateur
+    ou avec le nom d'une figure indexée. Lève ValueError si le chemin est refusé.
+    """
+    raw, fallback = raw_path.strip(), fallback_path.strip()
+    if raw:
+        allowed = _allowed_image_file(raw)
+        if allowed:
+            return allowed
+        if _path_exists(raw):
+            raise ValueError(IMAGE_PATH_REFUSED)
+    if fallback:
+        allowed = _allowed_image_file(fallback)
+        if allowed:
+            return allowed
+
+    match = re.search(r"page_\d+_image_\d+\.png", f"{raw} {query_text}")
     if match:
-        target_name = match.group(0)
-        found = list(config.IMAGES_DIR.rglob(target_name))
-        if found:
-            return str(found[0])
-    return raw_path.strip()
+        for found in sorted(config.IMAGES_DIR.rglob(match.group(0))):
+            allowed = _allowed_image_file(found)
+            if allowed:
+                return allowed
+    if raw or fallback:
+        raise ValueError(IMAGE_PATH_REFUSED)
+    return ""
 
 
 @tool(response_format="content_and_artifact")
@@ -223,8 +255,8 @@ def search_figures(
         )
     ctx.call_count += 1
 
-    resolved_img = _resolve_image_path(image_path, query, ctx.default_image_path)
     try:
+        resolved_img = _resolve_image_path(image_path, query, ctx.default_image_path)
         if resolved_img:
             fig_results = retrieval.search_images(
                 image=resolved_img,

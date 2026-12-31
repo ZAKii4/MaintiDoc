@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from urllib.parse import urlparse, urlunparse
 
 import psycopg
 from llama_index.vector_stores.postgres import PGVectorStore
 from pgvector.psycopg import register_vector
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
 
 from maintidoc import config
 
@@ -34,8 +40,16 @@ def get_connection(
     return conn
 
 
-def get_pg_vector_store(*, perform_setup: bool = False, dsn: str | None = None) -> PGVectorStore:
-    """Instancie le PGVectorStore LlamaIndex (1024 dim, JSONB, index HNSW cosinus)."""
+def get_pg_vector_store(
+    *,
+    perform_setup: bool = False,
+    dsn: str | None = None,
+    connection: Connection | None = None,
+) -> PGVectorStore:
+    """Instancie le PGVectorStore LlamaIndex (1024 dim, JSONB, index HNSW cosinus).
+
+    Avec `connection`, le store écrit dans la transaction déjà ouverte sur cette connexion.
+    """
     sync_url, async_url = _sqlalchemy_urls(dsn)
     # Important : passer un nouveau dict hnsw_kwargs car PGVectorStore._create_hnsw_index fait .pop()
     hnsw_kwargs = {
@@ -54,7 +68,27 @@ def get_pg_vector_store(*, perform_setup: bool = False, dsn: str | None = None) 
         use_jsonb=True,
         hnsw_kwargs=hnsw_kwargs,
         initialization_fail_on_error=True,
+        engine=connection,
+        # PGVectorStore exige les deux moteurs ensemble ; celui-ci ne se connecte jamais
+        async_engine=create_async_engine(async_url) if connection is not None else None,
     )
+
+
+@contextmanager
+def document_transaction(
+    dsn: str | None = None,
+) -> Iterator[tuple[psycopg.Connection, PGVectorStore]]:
+    """Ouvre une transaction unique partagée par le SQL direct (psycopg) et PGVectorStore.
+
+    PGVectorStore.add() appelle commit(), mais sa session SQLAlchemy est liée ici à une connexion
+    dont la transaction est déjà ouverte : seul ce bloc valide, ou annule tout en cas d'erreur.
+    """
+    url = urlunparse(urlparse(dsn or config.MAINTIDOC_DSN)._replace(scheme="postgresql+psycopg"))
+    engine = create_engine(url, poolclass=NullPool)
+    with engine.begin() as sa_conn:
+        conn = sa_conn.connection.driver_connection
+        register_vector(conn)
+        yield conn, get_pg_vector_store(dsn=dsn, connection=sa_conn)
 
 
 def init_schema(dsn: str | None = None) -> None:
