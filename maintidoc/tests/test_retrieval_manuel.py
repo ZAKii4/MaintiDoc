@@ -1,0 +1,65 @@
+"""Recherche dans le manuel de la FAA : top 5 sur 12 questions, page attendue et contrôle d'accès."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pymupdf
+import pytest
+
+from maintidoc import config, retrieval
+
+QUESTIONS = json.loads(
+    (Path(__file__).resolve().parent / "questions_manuel.json").read_text(encoding="utf-8")
+)
+KIND_BY_CATEGORY = {"texte": "texte", "tableau": "tableau", "figure": "description_image"}
+
+pytestmark = pytest.mark.usefixtures("manual_document_id")
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_expected_texts_are_on_the_expected_pages() -> None:
+    assert [q["category"] for q in QUESTIONS] == ["texte"] * 6 + ["tableau"] * 3 + ["figure"] * 3
+    with pymupdf.open(config.MANUAL_PDF_PATH) as doc:
+        pages = [_flat(page.get_text()) for page in doc]
+    missing = [q["id"] for q in QUESTIONS if q["expected_text"] not in pages[q["expected_page"] - 1]]
+    assert missing == []
+
+
+def test_benchmark_12_questions_top5() -> None:
+    """Une question est réussie si le bon texte, à la bonne page et du bon type, est dans le top 5."""
+    hits, details = 0, []
+    for item in QUESTIONS:
+        results = retrieval.search_text(item["query"], k=5)
+        rank = next(
+            (
+                position
+                for position, r in enumerate(results, start=1)
+                if item["expected_text"] in _flat(r["content"])
+                and r["page"] == item["expected_page"]
+                and r["filename"] == config.MANUAL_PDF_PATH.name
+                and r["kind"] == KIND_BY_CATEGORY[item["category"]]
+            ),
+            None,
+        )
+        hits += rank is not None
+        details.append(f"{item['id']} ({item['category']}): rang={rank} | {item['query']}")
+    report = "\n".join([*details, f"Score top 5 : {hits}/{len(QUESTIONS)}"])
+    print("\n" + report)
+    assert hits >= 9, report
+
+
+def test_public_user_never_sees_the_manual() -> None:
+    manual = config.MANUAL_PDF_PATH.name
+    for item in QUESTIONS:
+        public_text = retrieval.search_text(item["query"], k=20, user_level="public")
+        public_images = retrieval.search_images(text=item["query"], k=20, user_level="public")
+        assert manual not in {r["filename"] for r in public_text}
+        assert not any("faa_amt" in str(value) for r in public_images for value in r.values())
+    # Témoin : la même recherche trouve bien le manuel pour un technicien
+    technician = retrieval.search_text(QUESTIONS[0]["query"], k=20, user_level="technicien")
+    assert manual in {r["filename"] for r in technician}

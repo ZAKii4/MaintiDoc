@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,6 +20,29 @@ from PIL import Image
 from maintidoc import config, db, embeddings, vision
 
 ProgressCallback = Callable[[str, float], None]
+
+MIN_IMAGE_SIDE = 150  # pixels ; en dessous, icône ou élément décoratif
+CAPTION_OVERLAP = 12.0  # points ; tolérance quand le cadre déborde sur sa légende
+CAPTION_ABOVE_PENALTY = 40.0  # points ; une légende au-dessus n'est retenue qu'à défaut
+PROSE_LINE_LENGTH = 60  # caractères
+FIGURE_CAPTION_GAP = 20.0  # points entre le bas d'une figure et sa légende
+MIN_FRAME_SIDE = 72.0  # points, soit 150 pixels au rendu ci-dessous
+FIGURE_DPI = 150
+
+
+@dataclass
+class Caption:
+    text: str
+    rect: pymupdf.Rect
+
+
+@dataclass
+class Figure:
+    filename: str
+    rect: pymupdf.Rect
+    caption: Caption | None
+    image: Image.Image
+    labels: str = ""  # texte exact du PDF, pour un dessin vectoriel
 
 
 def _notify(cb: ProgressCallback | None, message: str, fraction: float) -> None:
@@ -37,20 +61,179 @@ def _extract_image_rgb(doc: pymupdf.Document, xref: int, smask: int) -> Image.Im
     return white_bg.convert("RGB")
 
 
-def _extract_captions(page: pymupdf.Page, prefix: str) -> str:
-    """Récupère les blocs de légende débutant par 'Figure N:' ou 'Table N:' sur une page."""
-    pattern = rf"^{re.escape(prefix)}\s+\d+\s*:"
-    matches: list[str] = []
-    for block in page.get_text("blocks"):
-        raw = block[4].strip()
-        if re.match(pattern, raw):
-            matches.append(" ".join(raw.split()))
-    return "\n".join(matches)
+def _extract_captions(page: pymupdf.Page, prefix: str) -> list[Caption]:
+    """Légendes « Figure 1: … » ou « Figure 1-2. … » d'une page, avec leur position."""
+    start = re.compile(rf"^{re.escape(prefix)}\s+\d+(?:-\d+)?\s*[:.]\s*\S")
+    captions: list[Caption] = []
+    for block in page.get_text("dict")["blocks"]:
+        current: Caption | None = None
+        for line in block.get("lines", []):
+            text = " ".join("".join(span["text"] for span in line["spans"]).split())
+            if start.match(text):
+                current = Caption(text, pymupdf.Rect(line["bbox"]))
+                captions.append(current)
+            elif current is not None and text:
+                current.text = f"{current.text} {text}"
+                current.rect |= pymupdf.Rect(line["bbox"])
+    return captions
 
 
-def _table_to_markdown(table: Any) -> str:
-    """Convertit un tableau PyMuPDF en Markdown propre en déroulant les sous-lignes fusionnées."""
-    rows = table.extract() or []
+def _nearest_caption(rect: pymupdf.Rect, captions: list[Caption]) -> Caption | None:
+    """Légende la plus proche, en préférant celle qui est placée sous l'élément."""
+
+    def distance(caption: Caption) -> float:
+        box = caption.rect
+        dx = max(box.x0 - rect.x1, rect.x0 - box.x1, 0.0)
+        below = box.y0 >= rect.y1 - CAPTION_OVERLAP
+        dy = max(box.y0 - rect.y1, 0.0) if below else max(rect.y0 - box.y1, 0.0) + CAPTION_ABOVE_PENALTY
+        return dx + dy
+
+    return min(captions, key=distance, default=None)
+
+
+def _select_images(pdf_doc: pymupdf.Document) -> dict[int, list[tuple[Any, ...]]]:
+    """Images utiles par page (à partir de 1) : ni trop petites, ni décoratives, ni invisibles.
+
+    Une image est décorative si le même contenu (SHA-256) apparaît sur plusieurs pages.
+    """
+    pages_by_digest: dict[str, set[int]] = {}
+    digest_by_xref: dict[int, str] = {}
+    candidates: dict[int, list[tuple[Any, ...]]] = {}
+    for page_num, page in enumerate(pdf_doc, start=1):
+        for info in page.get_images(full=True):
+            xref, smask, width, height = info[:4]
+            if min(width, height) < MIN_IMAGE_SIDE or not page.get_image_rects(xref):
+                continue
+            if xref not in digest_by_xref:
+                pixels = _extract_image_rgb(pdf_doc, xref, smask)
+                digest_by_xref[xref] = hashlib.sha256(
+                    f"{pixels.size}".encode() + pixels.tobytes()
+                ).hexdigest()
+            pages_by_digest.setdefault(digest_by_xref[xref], set()).add(page_num)
+            candidates.setdefault(page_num, []).append(info)
+    return {
+        page_num: [info for info in infos if len(pages_by_digest[digest_by_xref[info[0]]]) == 1]
+        for page_num, infos in candidates.items()
+    }
+
+
+def _figure_frame(caption: Caption, frames: list[pymupdf.Rect]) -> pymupdf.Rect | None:
+    """Cadre vectoriel posé juste au-dessus d'une légende, s'il existe."""
+    for frame in frames:
+        gap = caption.rect.y0 - frame.y1
+        overlaps = min(frame.x1, caption.rect.x1) > max(frame.x0, caption.rect.x0)
+        if -CAPTION_OVERLAP <= gap <= FIGURE_CAPTION_GAP and overlaps:
+            return frame
+    return None
+
+
+def _page_figures(
+    pdf_doc: pymupdf.Document,
+    page: pymupdf.Page,
+    images: list[tuple[Any, ...]],
+    captions: list[Caption],
+    table_captions: list[Caption],
+) -> list[Figure]:
+    """Figures d'une page : photos telles quelles, dessins vectoriels par rendu de leur cadre.
+
+    Dans un dessin vectoriel, l'image intégrée n'est souvent qu'une ombre portée (transparente) :
+    l'extraire seule donnerait une silhouette noire. On rend alors le cadre complet de la figure.
+    """
+    frames = [
+        frame
+        for frame in (page.cluster_drawings() if captions else [])
+        if min(frame.width, frame.height) >= MIN_FRAME_SIDE
+    ]
+    figures: list[Figure] = []
+    illustrated: list[Caption] = []
+    for info in images:
+        xref, smask = info[0], info[1]
+        rect = page.get_image_rects(xref)[0]
+        caption = _nearest_caption(rect, captions)
+        if smask and caption and _figure_frame(caption, frames):
+            continue  # ombre d'un dessin vectoriel, rendu plus bas
+        name = f"page_{page.number + 1:03d}_image_{xref}.png"
+        figures.append(Figure(name, rect, caption, _extract_image_rgb(pdf_doc, xref, smask)))
+        if caption:
+            illustrated.append(caption)
+
+    for number, caption in enumerate(captions, start=1):
+        if any(caption is other for other in [*illustrated, *table_captions]):
+            continue
+        frame = _figure_frame(caption, frames)
+        if frame is None:
+            continue
+        pixmap = page.get_pixmap(clip=frame, dpi=FIGURE_DPI)
+        image = Image.open(io.BytesIO(pixmap.tobytes("png"))).convert("RGB")
+        name = f"page_{page.number + 1:03d}_figure_{number}.png"
+        labels = " ".join(page.get_text(clip=frame).split())
+        figures.append(Figure(name, frame, caption, image, labels))
+    return sorted(figures, key=lambda figure: figure.rect.x0)
+
+
+def _column_edges(page: pymupdf.Page, area: pymupdf.Rect) -> list[float]:
+    """Abscisses des filets verticaux tracés dans une zone, bords compris."""
+    heights: dict[int, float] = {}
+    for drawing in page.get_drawings():
+        for item in drawing["items"]:
+            if item[0] == "l" and abs(item[1].x - item[2].x) < 1:
+                x, top, bottom = item[1].x, *sorted((item[1].y, item[2].y))
+            elif item[0] == "re" and item[1].width < 2:
+                x, top, bottom = item[1].x0, item[1].y0, item[1].y1
+            else:
+                continue
+            visible = min(bottom, area.y1) - max(top, area.y0)
+            if visible > 0:
+                heights[round(x)] = heights.get(round(x), 0.0) + visible
+    inner = [x for x, height in heights.items() if height > area.height / 2]
+    return sorted({round(area.x0), *(x for x in inner if area.x0 < x < area.x1), round(area.x1)})
+
+
+def _cells_from_edges(
+    page: pymupdf.Page, boxes: list[pymupdf.Rect], edges: list[float]
+) -> list[list[str | None]]:
+    """Range les mots de chaque ligne dans les colonnes délimitées par les filets."""
+    words = page.get_text("words")
+    rows: list[list[str | None]] = []
+    for box in boxes:
+        cells: list[list[str]] = [[] for _ in edges[1:]]
+        for x0, y0, x1, y1, word, *_ in words:
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            if box.y0 <= y < box.y1 and edges[0] <= x < edges[-1]:
+                cells[sum(x >= edge for edge in edges[1:])].append(word)
+        rows.append([" ".join(cell) for cell in cells])
+    return rows
+
+
+def _split_table_rows(
+    page: pymupdf.Page, table: Any, captions: list[Caption]
+) -> list[tuple[list[list[str | None]], pymupdf.Rect]]:
+    """Sépare les tableaux fusionnés à tort : une légende située à l'intérieur marque une coupure."""
+    rows = list(zip(table.extract() or [], (pymupdf.Rect(row.bbox) for row in table.rows)))
+    cuts = sorted(
+        c.rect.y0 for c in captions if table.bbox[1] < c.rect.y0 and c.rect.y1 < table.bbox[3]
+    )
+    parts: list[tuple[list[list[str | None]], pymupdf.Rect]] = []
+    top = float("-inf")
+    for bottom in [*cuts, float("inf")]:
+        group = [(cells, box) for cells, box in rows if top <= box.y0 < bottom]
+        if group:
+            area = pymupdf.Rect(group[0][1])
+            for _, box in group[1:]:
+                area |= box
+            if bottom != float("inf"):
+                area.y1 = min(area.y1, bottom)
+            cells = [row for row, _ in group]
+            if cuts:  # la fusion a aussi brouillé les colonnes : on repart des filets tracés
+                boxes = [box & area for _, box in group]
+                cells = _cells_from_edges(page, boxes, _column_edges(page, area))
+            parts.append((cells, area))
+        top = bottom
+    return parts
+
+
+def _table_to_markdown(rows: list[list[str | None]]) -> str:
+    """Convertit les lignes d'un tableau en Markdown en déroulant les sous-lignes fusionnées."""
     if not rows:
         return ""
     ncols = max(len(r) for r in rows)
@@ -68,7 +251,10 @@ def _table_to_markdown(table: Any) -> str:
             for cell in padded
         ]
         n_sub = len(split_cells[0])
-        if n_sub > 1 and all(len(sc) <= n_sub for sc in split_cells[1:]):
+        if any(len(line) > PROSE_LINE_LENGTH for sc in split_cells for line in sc):
+            # Cellule de prose sur plusieurs lignes : ce n'est pas une pile de sous-lignes
+            expanded.append([" ".join(" ".join(sc).split()) for sc in split_cells])
+        elif n_sub > 1 and all(len(sc) <= n_sub for sc in split_cells[1:]):
             for s_idx in range(n_sub):
                 sub_row: list[str] = []
                 for sc in split_cells:
@@ -181,16 +367,26 @@ def ingest_pdf(
     extracted_images: list[dict[str, Any]] = []
 
     with pymupdf.open(pdf_path) as pdf_doc:
+        selected_images = _select_images(pdf_doc)
         for page_num, page in enumerate(pdf_doc, start=1):
-            # Tableaux structurés
-            table_caption = _extract_captions(page, "Table")
-            found_tables = page.find_tables()
-            for t_idx, table in enumerate(found_tables.tables):
-                md_table = _table_to_markdown(table)
+            # Tableaux structurés : légende « Table N », ou « Figure N » si la page n'en a pas
+            fig_captions = _extract_captions(page, "Figure")
+            table_captions = _extract_captions(page, "Table") or fig_captions
+            page_tables = [
+                part
+                for table in page.find_tables().tables
+                for part in _split_table_rows(page, table, table_captions)
+            ]
+            used_by_tables: list[Caption] = []
+            for t_idx, (rows, area) in enumerate(page_tables):
+                md_table = _table_to_markdown(rows)
                 if not md_table:
                     continue
+                table_caption = _nearest_caption(area, table_captions)
+                if table_caption:
+                    used_by_tables.append(table_caption)
                 full_table_text = (
-                    f"{table_caption}\n\n{md_table}".strip() if table_caption else md_table
+                    f"{table_caption.text}\n\n{md_table}" if table_caption else md_table
                 )
                 t_meta = {
                     "document_id": document_id,
@@ -210,27 +406,20 @@ def ingest_pdf(
                 )
                 table_pages.append(page_num)
 
-            # Images avec masque alpha et légendes "Figure N:"
-            fig_caption = _extract_captions(page, "Figure")
-            page_images = list(page.get_images(full=True))
-            page_images.sort(
-                key=lambda info: (
-                    page.get_image_rects(info[0])[0].x0
-                    if page.get_image_rects(info[0])
-                    else 0.0
-                )
+            # Figures : photos et dessins vectoriels, chacun rattaché à la légende la plus proche
+            page_figures = _page_figures(
+                pdf_doc, page, selected_images.get(page_num, []), fig_captions, used_by_tables
             )
-            for rank, info in enumerate(page_images):
-                xref, smask = info[0], info[1]
-                img_filename = f"page_{page_num:03d}_image_{xref}.png"
+            for rank, figure in enumerate(page_figures):
+                img_filename = figure.filename
                 img_abs_path = doc_img_dir / img_filename
-                _extract_image_rgb(pdf_doc, xref, smask).save(img_abs_path)
+                figure.image.save(img_abs_path)
 
-                position = ""
-                if len(page_images) == 2:
-                    side = ("left", "right")[rank]
-                    position = f" [This image is the {side} part of the figure.]"
-                caption_text = (fig_caption + position).strip()
+                caption_text = figure.caption.text if figure.caption else ""
+                same_figure = [k for k, o in enumerate(page_figures) if o.caption is figure.caption]
+                if figure.caption and len(same_figure) == 2:
+                    side = ("left", "right")[same_figure.index(rank)]
+                    caption_text += f" [This image is the {side} part of the figure.]"
                 rel_path = str(img_abs_path.relative_to(config.PROJECT_ROOT))
                 image_id = f"{document_id}:image:{img_filename}"
                 extracted_images.append(
@@ -241,6 +430,7 @@ def ingest_pdf(
                         "abs_path": img_abs_path,
                         "rel_path": rel_path,
                         "legende": caption_text,
+                        "labels": figure.labels,
                     }
                 )
 
@@ -251,24 +441,25 @@ def ingest_pdf(
     for idx, img_info in enumerate(extracted_images, start=1):
         _notify(
             progress_cb,
-            f"Analyse VLM et encodage CLIP de la figure {idx}/{len(extracted_images)}...",
+            f"Description de la figure {idx}/{len(extracted_images)}...",
             0.35 + 0.30 * (idx / total_imgs),
         )
-        vlm_desc = vision.describe_image(img_info["abs_path"])
-        clip_vec = embeddings.embed_image(img_info["abs_path"])
-        image_rows.append(
-            {
-                **img_info,
-                "description": vlm_desc,
-                "embedding": clip_vec,
-            }
-        )
+        labels = img_info["labels"]
+        if len(labels.split()) >= vision.MIN_LABEL_WORDS:
+            description, described_as = labels, "Labels in figure: "  # exact, VLM inutile
+        else:
+            description = vision.describe_image(img_info["abs_path"])
+            is_photo = description.startswith(vision.PHOTO_PREFIX)
+            if is_photo and labels:
+                description += f"\nLabels in figure: {labels}"
+            described_as = "" if is_photo else "Visible labels in figure (VLM): "
+        image_rows.append({**img_info, "description": description})
 
         combined_desc = "\n".join(
             part
             for part in (
                 f"Figure caption: {img_info['legende']}" if img_info["legende"] else "",
-                f"Visible labels in figure (VLM): {vlm_desc}" if vlm_desc else "",
+                described_as + description if description else "",
             )
             if part
         ).strip()
@@ -290,6 +481,10 @@ def ingest_pdf(
                 d_meta,
             )
         )
+
+    vision.release_vlm()
+    for row in image_rows:
+        row["embedding"] = embeddings.embed_image(row["abs_path"])
 
     # 4. Embeddings mxbai-embed-large (1024 dim normalisés) sur tous les nœuds LlamaIndex
     all_nodes: list[TextNode] = [*text_nodes, *table_nodes, *desc_nodes]
@@ -365,7 +560,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Ingère un fichier PDF dans PostgreSQL / PGVector pour MaintiDoc."
     )
-    parser.add_argument("pdf_path", help="Chemin du fichier PDF à indexer")
+    parser.add_argument(
+        "pdf_path",
+        nargs="?",
+        default=str(config.DEFAULT_PDF_PATH),
+        help="Chemin du fichier PDF à indexer (défaut : le manuel de la FAA)",
+    )
     parser.add_argument(
         "--version",
         default=config.DEFAULT_DOC_VERSION,
@@ -373,16 +573,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--access-level",
-        default=config.DEFAULT_DOC_ACCESS_LEVEL,
         choices=config.ACCESS_LEVELS,
-        help="Niveau d'accès du document (défaut : public)",
+        help="Niveau d'accès du document (défaut : technicien pour le manuel, public sinon)",
     )
     args = parser.parse_args(argv)
 
     summary = ingest_pdf(
         args.pdf_path,
         version=args.version,
-        access_level=args.access_level,
+        access_level=args.access_level or config.default_access_level(args.pdf_path),
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

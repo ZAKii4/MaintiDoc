@@ -5,3 +5,9 @@
 - **Fait** : filtre `kinds` et `num_ctx` corrigés, chemins d'image restreints, ingestion atomique, interface Streamlit.
 - **Preuve** : commits `bd06a43`, `fbc0792` et « MaintiDoc T5 » ; suite complète 16 passed ; benchmark 16/17 ; 3 passages « injection or table_bleu » verts.
 - **Problèmes** : la question Q05 du benchmark (« dimension of the model dmodel ») sort du top 5 ; l'agent donnait un score BLEU quand on demandait ROUGE, corrigé (voir D2).
+
+## Tâche 2 : manuel de maintenance FAA, chapitre 1
+
+- **Fait** : chapitre 1 extrait et indexé en accès technicien (28 pages, 110 fragments, 4 tableaux, 29 figures, 29 descriptions), filtre d'images, manuel par défaut, 16 nouveaux tests.
+- **Preuve** : 32 passed en 267 s ; benchmark du manuel 12/12, benchmark de l'article 16/17 ; ingestion en 87,8 s sans cache VLM ; aucun résultat du manuel pour un utilisateur public.
+- **Problèmes** : corrigés, tableau 1-5 aux colonnes collées, chiffres inventés par le VLM, agent répondant sans chercher. Restants, descriptions de photos parfois fausses (tracteur p. 20 vu comme une tondeuse, groupe de démarrage p. 25 vu comme une petite voiture) ; la légende exacte est toujours indexée à côté.

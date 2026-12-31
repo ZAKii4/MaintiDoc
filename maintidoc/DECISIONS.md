@@ -16,3 +16,39 @@ Le test accepte une liste fermée de formulations (« pas présente », « pas m
 ## D3. Interface : vérifier les services avant d'interroger l'agent
 
 Les outils de l'agent renvoient leurs erreurs au LLM. Si PostgreSQL ou un modèle manque, celui-ci répondrait à tort que l'information est absente. `app.py` contrôle donc PostgreSQL, Ollama et les modèles avant chaque action, et de nouveau quand une recherche ne ramène aucune source.
+
+## D4. Chapitre 1 du manuel FAA, malgré ses 28 pages
+
+La consigne demandait 30 à 70 pages. Le chapitre 1 (*Safety, Ground Operations & Servicing*) en a 28, mais c'est le seul centré à la fois sur la sécurité et sur les procédures, avec des photos et de vrais tableaux. Les chapitres dans la fourchette conviennent moins : 5 (physique), 6 (calcul de masse et centrage), 10 (2 tableaux), 14 (aucun tableau).
+
+| Chapitre | Pages | Images ≥ 150 px | Tableaux détectés |
+| --- | --- | --- | --- |
+| 1 Safety, Ground Operations & Servicing | 28 | 19 | 3 |
+| 5 Physics | 62 | 50 | 4 |
+| 6 Weight & Balance | 33 | 22 | 19 |
+| 10 Inspection | 39 | 15 | 2 |
+| 14 Human Factors | 32 | 41 | 0 |
+
+## D5. Document par défaut et anciens tests
+
+`config.DEFAULT_PDF_PATH` désigne maintenant le manuel. Les anciens tests ingèrent ce chemin et attendent l'article. Leurs fichiers ne sont pas modifiés : `tests/conftest.py` leur fournit l'article.
+
+`test_failed_reindex_keeps_previous_version` utilise une image de 64 px, que le nouveau filtre (150 px) écarterait. Ce test porte sur l'atomicité, pas sur le filtre : `conftest.py` abaisse le seuil à 64 px pour lui seul. Le filtre a son propre test, au seuil réel.
+
+## D6. Figures vectorielles rendues en image
+
+Dans ce manuel, beaucoup de figures sont des dessins vectoriels dont l'image intégrée n'est qu'une ombre : l'extraire donnait une silhouette noire. Le cadre complet de la figure est donc rendu à 150 dpi. Les étiquettes viennent du texte du PDF, exact, et non du VLM.
+
+## D7. Le VLM ne transcrit plus de texte sur les photos
+
+`qwen2.5vl:3b` inventait des inscriptions (« 1000 PSI » sur une bouteille d'azote) et inversait les chiffres du losange de risque. Il décrit seulement la scène ; toute phrase contenant un chiffre ou une citation est retirée.
+
+## D8. Tableaux fusionnés
+
+PyMuPDF fusionnait les figures 1-5 et 1-6 et collait les colonnes : on ne savait plus à quelle classe de feu correspondait chaque « X ». Les tableaux sont séparés à la légende, puis les cellules redécoupées sur les filets tracés.
+
+## D9. Règles de l'agent appliquées par le code
+
+Sur le manuel, l'agent a répondu une fois de mémoire, sans chercher. Un middleware impose désormais une recherche, sauf pour une salutation. Une phrase qui dit seulement que l'information est absente devient la phrase officielle. Si l'image fournie est une figure indexée, sa légende d'origine est ajoutée, car la traduction perd le terme exact (« points de fixation » pour *tie-down points*).
+
+Conséquence acceptée : une question de culture générale déclenche aussi une recherche.

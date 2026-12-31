@@ -6,12 +6,15 @@ import contextvars
 import json
 import re
 import time
+import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any
 
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
@@ -157,7 +160,7 @@ def _resolve_image_path(raw_path: str, query_text: str, fallback_path: str) -> s
         if allowed:
             return allowed
 
-    match = re.search(r"page_\d+_image_\d+\.png", f"{raw} {query_text}")
+    match = re.search(r"page_\d+_(?:image|figure)_\d+\.png", f"{raw} {query_text}")
     if match:
         for found in sorted(config.IMAGES_DIR.rglob(match.group(0))):
             allowed = _allowed_image_file(found)
@@ -316,6 +319,64 @@ _default_checkpointer = InMemorySaver()
 _default_agent: Any = None
 
 
+COURTESY_WORDS = set(
+    "bonjour bonsoir salut coucou hello merci beaucoup au revoir bonne journée soirée "
+    "ça va comment vas tu allez vous à toi et bien".split()
+)
+SEARCH_REMINDER = (
+    "You answered without reading the documents. Call `search_document` now with an English query."
+)
+
+# Liste fermée des formulations par lesquelles le modèle dit qu'une information est absente
+ABSENCE_PATTERN = re.compile(
+    r"pas présente|pas mentionnée?|ne figure pas|n['’]est pas indiquée?", flags=re.IGNORECASE
+)
+
+
+SAME_IMAGE_SCORE = 0.95  # similarité CLIP à partir de laquelle deux images sont la même figure
+
+
+@wrap_model_call
+def _require_search(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """Empêche de répondre de mémoire : hors salutation, la première étape est une recherche."""
+    response = handler(request)
+    last = request.messages[-1]
+    if not isinstance(last, HumanMessage) or response.result[-1].tool_calls:
+        return response
+    question = str(last.content)
+    if set(re.findall(r"\w+", question.lower())) <= COURTESY_WORDS:
+        return response
+    response = handler(
+        request.override(messages=[*request.messages, HumanMessage(content=SEARCH_REMINDER)])
+    )
+    if response.result[-1].tool_calls:
+        return response
+    call = {"name": "search_document", "args": {"query": question}, "id": f"force_{uuid.uuid4().hex}"}
+    return ModelResponse(result=[AIMessage(content="", tool_calls=[call])])
+
+
+def _normalize_absence(answer: str, question: str) -> str:
+    """Remplace une phrase qui dit seulement que l'information est absente par la phrase officielle."""
+    numbers = set(re.findall(r"\d+", answer)) - set(re.findall(r"\d+", question))
+    one_sentence = len(re.findall(r"[.!?](?:\s|$)", answer)) <= 1
+    if ABSENCE_PATTERN.search(answer) and one_sentence and not numbers:
+        return ABSENT_ANSWER
+    return answer
+
+
+def _add_original_caption(answer: str, figures: list[dict[str, Any]]) -> str:
+    """Ajoute la légende d'origine quand l'image fournie est une figure du document."""
+    best = max(figures, key=lambda figure: figure.get("score") or 0.0, default=None)
+    if best is None or (best.get("score") or 0.0) < SAME_IMAGE_SCORE:
+        return answer
+    caption = best["legende"].split(" [This image")[0].strip()
+    if not caption or caption in answer:
+        return answer
+    return f"{answer}\n\nLégende d'origine : « {caption} » ({best['filename']}, p. {best['page']})"
+
+
 def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
     """Construit et compile l'agent LangChain ReAct avec mémoire par thread_id."""
     llm = ChatOllama(
@@ -329,6 +390,7 @@ def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
         model=llm,
         tools=[search_document, search_figures],
         system_prompt=SYSTEM_PROMPT,
+        middleware=[_require_search],
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver(),
     )
 
@@ -453,6 +515,9 @@ def ask(
 
     reponse = str(messages[-1].content).strip() if messages else ""
     figures = list(figures_by_path.values())
+    reponse = _normalize_absence(reponse, question)
+    if img_str and reponse != ABSENT_ANSWER:
+        reponse = _add_original_caption(reponse, figures)
 
     _write_audit_log(
         thread_id=thread_id,

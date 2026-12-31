@@ -283,7 +283,9 @@ def run_indexing(backend: SimpleNamespace, source: Path | tuple[str, bytes]) -> 
         try:
             path = source if isinstance(source, Path) else save_pdf(*source)
             result = backend.ingestion.ingest_pdf(
-                path, progress_cb=lambda message, fraction: bar.progress(fraction, text=message)
+                path,
+                access_level=config.default_access_level(path),
+                progress_cb=lambda message, fraction: bar.progress(fraction, text=message),
             )
         except Exception as exc:  # noqa: BLE001 : tout échec devient un message lisible
             status.update(label="Échec de l'indexation", state="error", expanded=True)

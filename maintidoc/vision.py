@@ -6,6 +6,8 @@ import base64
 import hashlib
 import io
 import json
+import re
+import urllib.request
 from pathlib import Path
 
 from langchain_core.messages import HumanMessage
@@ -19,6 +21,14 @@ VLM_PROMPT: str = (
     "Do not describe connections. Do not guess."
 )
 
+PHOTO_PREFIX: str = "Photo description (VLM): "
+PHOTO_PROMPT: str = (
+    "Describe in two short sentences only what is clearly visible in this picture: objects, colors, "
+    "people, positions. Do not mention or transcribe any text, number or brand. Do not guess."
+)  # sur une petite photo, le modèle invente les inscriptions (« 1000 PSI », « 2000000 »)
+# En dessous de ce nombre de mots lus, l'image est traitée comme une photo et non comme un schéma
+MIN_LABEL_WORDS: int = 6
+
 _vlm: ChatOllama | None = None
 _mem_cache: dict[str, str] = {}
 
@@ -31,6 +41,7 @@ def _get_vlm() -> ChatOllama:
             base_url=config.OLLAMA_BASE_URL,
             temperature=0,
             num_predict=300,
+            num_ctx=4096,  # par défaut Ollama réserve 32 768 jetons, ce qui sature 16 Go de RAM
             repeat_penalty=1.15,
         )
     return _vlm
@@ -59,20 +70,16 @@ def _save_disk_cache(cache: dict[str, str]) -> None:
     tmp.replace(path)
 
 
-def describe_image(image_path: str | Path) -> str:
-    """Retourne la liste des étiquettes lisibles d'une image (cache mémoire + disque par SHA-256)."""
-    p = Path(image_path)
-    img_hash = hashlib.sha256(p.read_bytes()).hexdigest()
-
-    if img_hash in _mem_cache:
-        return _mem_cache[img_hash]
-
+def _ask_vlm(image_path: Path, prompt: str, cache_key: str) -> str:
+    """Interroge le VLM sur une image, avec cache mémoire et disque."""
+    if cache_key in _mem_cache:
+        return _mem_cache[cache_key]
     disk_cache = _load_disk_cache()
-    if img_hash in disk_cache:
-        _mem_cache[img_hash] = disk_cache[img_hash]
-        return disk_cache[img_hash]
+    if cache_key in disk_cache:
+        _mem_cache[cache_key] = disk_cache[cache_key]
+        return disk_cache[cache_key]
 
-    with Image.open(p) as image:
+    with Image.open(image_path) as image:
         rgb = image.convert("RGB")
     rgb.thumbnail((1024, 1024))
     buffer = io.BytesIO()
@@ -83,14 +90,45 @@ def describe_image(image_path: str | Path) -> str:
         [
             HumanMessage(
                 content=[
-                    {"type": "text", "text": VLM_PROMPT},
+                    {"type": "text", "text": prompt},
                     {"type": "image_url", "image_url": data_url},
                 ]
             )
         ]
     )
-    description = str(response.content).strip()
-    _mem_cache[img_hash] = description
-    disk_cache[img_hash] = description
+    answer = str(response.content).strip()
+    _mem_cache[cache_key] = answer
+    disk_cache[cache_key] = answer
     _save_disk_cache(disk_cache)
-    return description
+    return answer
+
+
+def _drop_transcriptions(description: str) -> str:
+    """Retire les phrases où le modèle cite un chiffre ou un texte : il se trompe trop souvent."""
+    sentences = re.split(r"(?<=[.!?])\s+|(?<=[.!?][\"”])\s+", description)
+    return " ".join(s for s in sentences if not re.search(r"\d|[\"“”«]", s))
+
+
+def describe_image(image_path: str | Path) -> str:
+    """Étiquettes lisibles d'un schéma, ou description courte d'une photo sans texte."""
+    path = Path(image_path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    labels = _ask_vlm(path, VLM_PROMPT, digest)
+    if len(labels.split()) >= MIN_LABEL_WORDS:
+        return labels
+    prompt_key = hashlib.sha256(PHOTO_PROMPT.encode()).hexdigest()[:8]
+    return PHOTO_PREFIX + _drop_transcriptions(
+        _ask_vlm(path, PHOTO_PROMPT, f"{digest}:{prompt_key}")
+    )
+
+
+def release_vlm() -> None:
+    """Décharge le VLM (environ 10 Go) pour laisser la mémoire aux autres modèles."""
+    if _vlm is None:
+        return
+    body = json.dumps({"model": config.VLM_MODEL, "keep_alive": 0}).encode()
+    request = urllib.request.Request(f"{config.OLLAMA_BASE_URL}/api/generate", data=body)
+    try:
+        urllib.request.urlopen(request, timeout=10).close()
+    except OSError:
+        pass  # simple optimisation : l'ingestion peut continuer

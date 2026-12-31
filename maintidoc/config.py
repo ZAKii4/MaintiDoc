@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import filecmp
 import os
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
@@ -53,7 +54,23 @@ UPLOADS_DIR: Path = DATA_DIR / "uploads"
 CACHE_DIR: Path = DATA_DIR / "cache"
 LOGS_DIR: Path = MAINTIDOC_DIR / "logs"
 AGENT_LOG_PATH: Path = LOGS_DIR / "agent.jsonl"
-DEFAULT_PDF_PATH: Path = PROJECT_ROOT / "pdfs" / "attention is all you need.pdf"
+
+# Documents fournis : le manuel de la FAA (domaine public) est le document par défaut
+MANUAL_PDF_PATH: Path = PROJECT_ROOT / "pdfs" / "faa_amt_general_ch1.pdf"
+ARTICLE_PDF_PATH: Path = PROJECT_ROOT / "pdfs" / "attention is all you need.pdf"
+DEFAULT_PDF_PATH: Path = MANUAL_PDF_PATH
+MANUAL_ACCESS_LEVEL: str = "technicien"
+
+
+def default_access_level(pdf_path: str | Path) -> str:
+    """Niveau d'accès par défaut d'un PDF : le manuel, même copié, est réservé aux techniciens."""
+    path = Path(pdf_path)
+    is_manual = (
+        path.is_file()
+        and MANUAL_PDF_PATH.is_file()
+        and filecmp.cmp(path, MANUAL_PDF_PATH, shallow=False)
+    )
+    return MANUAL_ACCESS_LEVEL if is_manual else DEFAULT_DOC_ACCESS_LEVEL
 
 
 def ensure_Runtime_dirs() -> None:
