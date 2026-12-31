@@ -61,7 +61,7 @@ def evaluate(model: str) -> dict:
 
 
 def main(models: list[str]) -> None:
-    source = f"data_{config.chunk_table('mxbai-embed-large')}"
+    source = config.PGVECTOR_DATA_TABLE  # table du modèle configuré, remplie par l'indexation
     results = {}
     for model in models:
         if f"data_{config.chunk_table(model)}" != source:
