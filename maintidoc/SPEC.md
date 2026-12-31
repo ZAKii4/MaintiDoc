@@ -2,7 +2,7 @@
 
 Projet : assistant documentaire pour techniciens de maintenance. **Cette étape** = énoncé « Première partie » (6 points). Les étapes 2 à 4 (fine-tuning, MCP + ticket avec validation humaine, Telegram/Discord, déploiement) sont hors périmètre, mais l'architecture ne doit pas empêcher de les ajouter.
 
-Le document de test est `pdfs/attention is all you need.pdf` (le choix d'un manuel de maintenance viendra plus tard : **rien ne doit être codé en dur pour cet article** hormis les jeux de tests).
+Le document par défaut est `pdfs/faa_amt_general_ch1.pdf` (manuel de la FAA) ; l'article `pdfs/attention is all you need.pdf` reste indexé pour les tests de non-régression (**rien ne doit être codé en dur pour cet article** hormis les jeux de tests).
 
 Le notebook `rag_multimodal_agentique.ipynb` (TP du Pr. Youssfi, ChromaDB, PyMuPDF) est un livrable terminé : **ne pas le modifier**. On peut s'en inspirer et reprendre son code (`en_carre`, extraction des images avec masque alpha, légendes de figures, `retriever_tool`, `CONSIGNES`).
 
@@ -15,7 +15,7 @@ Le notebook `rag_multimodal_agentique.ipynb` (TP du Pr. Youssfi, ChromaDB, PyMuP
 | 2b | Embeddings open source | texte, tableaux et descriptions : `mxbai-embed-large` via Ollama (1024 dim, préfixe de requête recommandé) ; images : CLIP `ViT-B-32` / `laion2b_s34b_b79k` via open_clip (512 dim, normalisé, image mise au carré avec padding blanc) |
 | 2c | **PGVector** (PostgreSQL) | PostgreSQL 17 local (Homebrew), base `maintidoc`, extension `vector`. Voir schéma §3. |
 | 3 | CLIP + descriptions textuelles indexées | table `images_clip` (vecteur CLIP) + description générée par `qwen2.5vl:3b` à l'ingestion, **indexée comme texte** (`kind="description_image"`, mxbai) et reliée à l'image par `image_id` |
-| 4 | Pipeline RAG avec Qwen via Ollama | `qwen3:8b`, `temperature=0`, `reasoning=False`, `num_ctx=16384` ; réponses fondées sur les passages récupérés, pages citées |
+| 4 | Pipeline RAG avec Qwen via Ollama | `qwen3:8b`, `temperature=0`, `reasoning=False`, `num_ctx=8192` (16384 saturait 16 Go de RAM) ; réponses fondées sur les passages récupérés, pages citées |
 | 5 | Interface **Streamlit** | chargement du PDF, indexation avec progression, chat, affichage des sources (page, type, score) et des figures récupérées |
 | 6 | Orchestration agentique **LangChain** | agent LangChain (`langchain.agents.create_agent` si disponible dans la version installée, sinon `langgraph.prebuilt.create_react_agent`) avec 2 outils, mémoire par `thread_id` (`InMemorySaver`), limite de 3 appels d'outil |
 
@@ -46,7 +46,7 @@ Dépendances à ajouter avec `uv add` (versions récentes, aucune dépendance lo
 
 ## 3. Schéma PostgreSQL
 
-Connexion : `MAINTIDOC_DSN`, défaut `postgresql://localhost:5432/maintidoc` (utilisateur système, sans mot de passe, connexions locales uniquement).
+Connexion : `MAINTIDOC_DSN`, défaut `postgresql://localhost:5433/maintidoc` (PostgreSQL 17 sur le port 5433, car postgresql@14 est configuré sur 5432 ; utilisateur système, sans mot de passe, connexions locales uniquement).
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
