@@ -35,3 +35,9 @@
 - **Fait** : `docs/RAPPORT.md`, `docs/rapport_partie1.pdf` (7 pages), `docs/DEMO.md` ; plan de l'étape 2 (tâche 8) dans `docs/PLAN_ETAPE2.md`.
 - **Preuve** : PDF vérifié page par page ; suite 36 passed in 308.17s.
 - **Problèmes** : la démonstration n'a pas été chronométrée par une personne ; les durées viennent des temps de réponse mesurés.
+
+## Tâche 7 : publication
+
+- **Fait** : contrôle de confidentialité, envoi de la branche `maintidoc`, pull request vers `main`, sans fusion.
+- **Preuve** : aucun chemin personnel, adresse ou jeton dans les fichiers suivis du projet ; `HANDOFF.md`, `.env`, `data/` et `logs/` non suivis ; dernière suite sur ce code, 36 passed en 308 s.
+- **Problèmes** : l'historique du premier commit contient encore quelques chemins locaux, retirés ensuite. Le corriger demanderait de réécrire l'historique, ce qui n'est pas autorisé.
