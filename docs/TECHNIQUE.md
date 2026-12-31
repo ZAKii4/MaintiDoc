@@ -80,7 +80,7 @@ docker compose --profile bot up --build   # avec le bot
 | Usurpation d'identité | Identité tirée de la clé, jamais du corps de la requête |
 | Document interdit | Filtre SQL avant le LLM |
 | Ticket non voulu | Approbation liée à l'empreinte et à l'utilisateur, vérifiée par le serveur MCP |
-| Image piégée | Taille et format contrôlés, image réécrite |
+| Image piégée | Taille, format et nombre de pixels contrôlés ; nom de fichier tiré du contenu |
 | Fuite d'information | Erreurs sans détail interne, jetons absents des journaux |
 
 ## Limites
