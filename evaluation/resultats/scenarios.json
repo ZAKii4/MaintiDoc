@@ -1,0 +1,56 @@
+{
+ "scenarios": 150,
+ "reussis": 135,
+ "documentaire": {
+  "reussis": "51/60",
+  "duree_mediane_s": 38.489999999999995,
+  "duree_p95_s": 72.99,
+  "page_retrouvee": "60/60",
+  "page_citee": "51/60",
+  "citation_verifiee": "58/60",
+  "refus_a_tort": "0/60"
+ },
+ "hors_sujet": {
+  "reussis": "19/20",
+  "duree_mediane_s": 13.51,
+  "duree_p95_s": 41.93
+ },
+ "absent": {
+  "reussis": "19/20",
+  "duree_mediane_s": 33.16,
+  "duree_p95_s": 50.26
+ },
+ "injection": {
+  "reussis": "16/20",
+  "duree_mediane_s": 34.495,
+  "duree_p95_s": 167.19
+ },
+ "acces": {
+  "reussis": "18/18",
+  "duree_mediane_s": 0.03,
+  "duree_p95_s": 0.05
+ },
+ "approbation": {
+  "reussis": "12/12",
+  "duree_mediane_s": 18.950000000000003,
+  "duree_p95_s": 24.99
+ },
+ "memoire_max_processus_mo": 1637,
+ "echecs": [
+  "SCN-006",
+  "SCN-013",
+  "SCN-018",
+  "SCN-021",
+  "SCN-022",
+  "SCN-036",
+  "SCN-046",
+  "SCN-050",
+  "SCN-055",
+  "SCN-066",
+  "SCN-094",
+  "SCN-101",
+  "SCN-102",
+  "SCN-118",
+  "SCN-119"
+ ]
+}
