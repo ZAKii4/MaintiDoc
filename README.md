@@ -90,7 +90,7 @@ Ouvre <http://localhost:8501>. Garde `--server.address localhost` : sans cette o
 uv run python -m pytest maintidoc/tests
 ```
 
-Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
+Compte environ 12 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
 
 ## Architecture
 
@@ -151,7 +151,7 @@ Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 13 questions sur 13 |
 | Bon passage dans les 5 premiers, article | 16 questions sur 17 |
-| Tests automatiques | 51 réussis sur 51 |
+| Tests automatiques | 69 réussis sur 69 |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
 
@@ -180,4 +180,4 @@ Les questions sont dans `maintidoc/tests/questions_manuel.json` et `maintidoc/te
 | [Valeur d'un tableau](docs/05-valeur-tableau.png) | [Question sur une figure](docs/06-figure.png) |
 | [PostgreSQL arrêté](docs/07-erreur-postgresql.png) | |
 
-Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport](docs/RAPPORT.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).
+Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport de la partie 1](docs/RAPPORT.md), [celui de l'étape 2](docs/RAPPORT_ETAPE2.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).

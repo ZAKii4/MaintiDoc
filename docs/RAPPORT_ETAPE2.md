@@ -99,7 +99,9 @@ Avec bge-m3, le seuil est de 0,45. Sur 89 questions, aucune des 76 valides n'est
 
 ## 8. Tests
 
-RESULTAT_TESTS
+69 tests réussis sur 69 en 683 s, dans un clone neuf (16 écriture et agent, 43 lecture et règles, 10 avec les vrais modèles sur le manuel et les photos). Interface en HTTP 200.
+
+Un premier passage avait donné 67 sur 68 : une réponse juste citait « page 9 » au lieu de « p. 9 ». Le code unifie maintenant la forme des citations. Le test n'a pas été modifié.
 
 ## 9. Refaire les mesures
 

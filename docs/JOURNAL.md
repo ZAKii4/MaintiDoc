@@ -80,5 +80,6 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 - **Fait** : bge-m3, fusion, reranker initial par défaut, reranker adapté, 1 114 paires, seuil par modèle, analyse de photo corrigée, rapport.
 - **Preuve** : `docs/RAPPORT_ETAPE2.md` et `evaluation/resultats/*.json`.
 - **Problèmes** : le premier entraînement a rempli la mémoire et le disque (3,4 Go libres) : gradients cumulés et mémoire MPS limitée. L'analyse de photo demandait toujours une précision : voir D24. Le modèle de vision prend 11 Go : attendre que le disque remonte à 6 Go avant de le relancer.
-- **Prochaine action** : suite complète dans un clone neuf, PR, fusion, tag `v2`.
+- **Tests** : 69 sur 69 en 683 s dans un clone neuf (second passage ; le premier avait 1 échec sur la forme d'une citation).
+- **Prochaine action** : PR, fusion, tag `v2`, puis fusionner `main` dans `etape3`.
 - **Étape 3** : code sur la branche `etape3`, 14 tests avec un LLM simulé et un vrai serveur MCP. L'ébauche de l'étape 4 est dans l'historique de cette branche, au commit `7b801a7`.
