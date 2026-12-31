@@ -139,8 +139,10 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 
 ## D24. Photo ambiguë : le code décide, pas le LLM
 
-- **Règle** : une photo presque unie, non reconnue, partielle, ou montrant un équipement absent des documents donne une question explicite, sans appel au LLM de réponse.
-- **Limite** : la netteté est jugée par `qwen2.5vl:3b`, un petit modèle qui peut se tromper avec assurance.
+- **Règle** : une photo presque unie, floue, non reconnue, absente des documents, ou dont le nom n'est pas confirmé par une figure proche donne une question explicite, sans appel au LLM de réponse.
+- **Première version abandonnée** : `qwen2.5vl:3b` jugeait lui-même la netteté. Il répondait « unclear » même sur une photo nette d'extincteur qu'il nommait bien. L'application demandait donc toujours une précision, et l'évaluation affichait un 12 sur 12 trompeur.
+- **Version retenue** : la netteté est calculée (laplacien : 19 ou plus pour les figures nettes, 2 au plus pour les floues, seuil à 6). Le nom donné par le modèle doit s'accorder avec les figures que CLIP trouve de son côté.
+- **Limite** : un nom faux peut encore passer. Sur 5 figures jamais utilisées pour le réglage, « control panel » a été affirmé à tort.
 
 ## D25. Le reranker initial reste le choix par défaut
 
