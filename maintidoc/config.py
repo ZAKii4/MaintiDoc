@@ -61,10 +61,13 @@ AGENT_RECURSION_LIMIT: int = 10
 
 # Reranker : « adapte » (réglé sur nos documents), « initial » (modèle public) ou « aucun »
 RERANKER: str = os.getenv("MAINTIDOC_RERANKER", "initial")
+MODELS_DIR: Path = Path(os.getenv("MAINTIDOC_MODELS_DIR") or PROJECT_ROOT / "models")
 RERANKER_DIRS: dict[str, Path] = {
-    "initial": PROJECT_ROOT / "models" / "mmarco-mMiniLMv2",
-    "adapte": PROJECT_ROOT / "models" / "reranker-maintidoc",
+    "initial": MODELS_DIR / "mmarco-mMiniLMv2",
+    "adapte": MODELS_DIR / "reranker-maintidoc",
 }
+RERANKER_SOURCE: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+RERANKER_REVISION: str = "1427fd652930e4ba29e8149678df786c240d8825"
 
 # Répertoires locaux (gitignorés pour data/ et logs/)
 DATA_DIR: Path = MAINTIDOC_DIR / "data"

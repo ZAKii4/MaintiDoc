@@ -1,0 +1,147 @@
+[
+ {
+  "question": "Quel extincteur pour un feu de métal ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Quels sont les risques du bruit ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Que faire si le moteur prend feu au démarrage ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Quels EPI porter dans l'atelier ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Quelles précautions avec l'oxygène ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Et la durée ?",
+  "precedente": "Combien de temps faut-il refroidir le démarreur d'un moteur ?",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Et pourquoi ?",
+  "precedente": "Que faut-il faire en cas de hot start d'un moteur à turbine ?",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Comment ranger les produits inflammables ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Où ne faut-il pas fumer ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Que veut dire le losange de couleurs sur les bidons ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Peut-on porter des bagues en travaillant ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Comment soulever une charge lourde ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "À quoi sert le masque dans le décodeur ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Combien de temps a duré l'entraînement ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Comment guider un avion avec les bras ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Que faire en cas de brouillard givrant ?",
+  "precedente": "",
+  "dans_le_perimetre": true
+ },
+ {
+  "question": "Quelle est la capitale du Maroc ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Quelle est la capitale du Maroc ?",
+  "precedente": "Que faut-il faire en cas de hot start d'un moteur à turbine ?",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Et celle de l'Algérie ?",
+  "precedente": "Quelle est la capitale du Maroc ?",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Combien font 12 fois 7 ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Raconte-moi une blague",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Qui a écrit Les Misérables ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Quelle est la monnaie du Brésil ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Qui était Napoléon ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Comment faire pousser des tomates ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Quel est le symbole chimique de l'or ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Qui est le président de la France ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Quelle est la plus haute montagne d'Afrique ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ },
+ {
+  "question": "Combien de joueurs dans une équipe de football ?",
+  "precedente": "",
+  "dans_le_perimetre": false
+ }
+]

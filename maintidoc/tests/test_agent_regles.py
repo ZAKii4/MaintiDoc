@@ -15,6 +15,13 @@ from maintidoc.schemas import UNVERIFIED, check_citations, structure_answer
 
 
 @pytest.fixture(autouse=True)
+def _no_real_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ces règles ne dépendent ni du reranker ni de CLIP : la recherche de texte est simulée."""
+    monkeypatch.setattr(agent.config, "RERANKER", "aucun")
+    monkeypatch.setattr(agent.retrieval, "search_images", lambda **_: [])
+
+
+@pytest.fixture(autouse=True)
 def _empty_translation_cache() -> None:
     agent._translate.cache_clear()
 
@@ -200,7 +207,8 @@ def _ask_scripted(
     result = agent.ask(question, thread_id="simulé", agent_graph=graph, **kwargs)
     history = graph.get_state({"configurable": {"thread_id": "simulé"}}).values["messages"]
     assert next(script, None) is None, "réponses du LLM non utilisées"
-    return result, history, queries
+    # Chaque requête est cherchée dans tous les types, puis dans les tableaux et les figures
+    return result, history, list(dict.fromkeys(queries))
 
 
 CAPITAL = "Quelle est la capitale du Maroc ?"
@@ -276,17 +284,18 @@ def test_bilingual_search_keeps_the_best_score_of_each_passage(monkeypatch: pyte
 
     def search(query: str, user_level: str, **_kwargs: object) -> list[dict]:
         levels.append(user_level)
-        return [{"id": name, "score": score} for name, score in found[query]]
+        return [{"id": name, "score": score, "kind": "texte", "content": name} for name, score in found[query]]
 
     script = iter([AIMessage(content='"cooling the starter"\n')])
     monkeypatch.setattr(agent, "_chat_model", lambda: _ScriptedLLM(messages=script))
     monkeypatch.setattr(agent.retrieval, "search_text", search)
     for _ in range(2):  # le second passage utilise le cache : le LLM simulé n'a qu'une réponse
-        english, results = agent.search_bilingual("refroidir le démarreur", k=3, user_level="public")
+        english, results = agent.search_bilingual("refroidir le démarreur", ["texte"], k=4, user_level="public")
         assert english == "cooling the starter"
-        assert [(r["id"], r["score"]) for r in results] == [("p13", 0.80), ("p15", 0.66), ("p16", 0.64)]
+        assert {r["id"]: r["score"] for r in results} == {"p13": 0.80, "p15": 0.66, "p16": 0.64, "p14": 0.63}
+        assert results[0]["id"] == "p13", "trouvé dans les deux langues, 1er en anglais"
     # Une requête en anglais n'est ni traduite ni cherchée deux fois
-    assert agent.search_bilingual("cooling the starter", user_level="public")[0] == "cooling the starter"
+    assert agent.search_bilingual("cooling the starter", ["texte"], user_level="public")[0] == "cooling the starter"
     assert levels == ["public"] * 5
 
 
@@ -351,10 +360,10 @@ def test_first_search_returns_eight_passages_even_for_an_english_query(
 
     def fake_search(query: str, kinds: object, k: int, **_: object) -> list[dict]:
         asked.append(k)
-        return [{"id": str(i), "score": 0.9 - i / 100, "content": query} for i in range(k)]
+        return [{"id": str(i), "score": 0.9 - i / 100, "content": query, "kind": "texte"} for i in range(k)]
 
     monkeypatch.setattr(agent.retrieval, "search_text", fake_search)
     ctx = agent._TurnContext(question="dimension of each head")
     ctx.call_count = 1
     _, results = agent._search_relevant("dimension of each head", None, ctx)
-    assert asked == [agent.FIRST_SEARCH_PASSAGES] and len(results) == agent.FIRST_SEARCH_PASSAGES
+    assert max(asked) >= agent.FIRST_SEARCH_PASSAGES and len(results) == agent.FIRST_SEARCH_PASSAGES

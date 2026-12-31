@@ -28,15 +28,23 @@ def load(folder: Path) -> tuple[Any, Any]:
     return tokenizer, model.to(device()).eval()
 
 
+@lru_cache(maxsize=4)
+def _find(choice: str) -> Path | None:
+    """Cherche le modèle demandé, puis le modèle public. Le résultat est gardé : un seul avertissement."""
+    if choice not in config.RERANKER_DIRS:
+        return None
+    for name in dict.fromkeys((choice, "initial")):
+        if (config.RERANKER_DIRS[name] / "config.json").is_file():
+            if name != choice:
+                logger.warning("Reranker « %s » absent : « %s » est utilisé.", choice, name)
+            return config.RERANKER_DIRS[name]
+    logger.warning("Aucun reranker installé : lance « python -m maintidoc.reranker ».")
+    return None
+
+
 def active_folder() -> Path | None:
-    """Dossier du reranker configuré, ou None s'il est désactivé ou absent."""
-    folder = config.RERANKER_DIRS.get(config.RERANKER)
-    if folder is None:
-        return None
-    if not (folder / "config.json").is_file():
-        logger.warning("Reranker « %s » absent : recherche sans reranker.", config.RERANKER)
-        return None
-    return folder
+    """Dossier du reranker à utiliser, ou None s'il est désactivé ou absent."""
+    return _find(config.RERANKER)
 
 
 @torch.inference_mode()
@@ -64,3 +72,19 @@ def rerank(queries: list[str], items: list[dict[str, Any]], k: int, folder: Path
     columns = zip(*(score(query, texts, folder) for query in dict.fromkeys(queries)))
     scored = [{**item, "rerank": max(column)} for item, column in zip(items, columns)]
     return sorted(scored, key=lambda item: item["rerank"], reverse=True)[:k]
+
+
+def download() -> Path:
+    """Télécharge le reranker public (environ 490 Mo) dans models/, dans la version testée."""
+    from huggingface_hub import snapshot_download
+
+    files = ["config.json", "model.safetensors", "tokenizer*.json", "special_tokens_map.json"]
+    snapshot_download(
+        config.RERANKER_SOURCE, revision=config.RERANKER_REVISION, allow_patterns=files,
+        local_dir=config.RERANKER_DIRS["initial"],
+    )  # fmt: skip
+    return config.RERANKER_DIRS["initial"]
+
+
+if __name__ == "__main__":
+    print("Reranker installé :", download().name)

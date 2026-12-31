@@ -72,3 +72,13 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 - **Premier essai en clone neuf** : 49 tests sur 50. `test_memory_followup_dimension_per_head` échouait : la première recherche ne donnait que 5 passages, au lieu de 8, quand le LLM écrivait sa requête en anglais, et la page 5 était au 6e rang. Code corrigé, test sans LLM ajouté, question réussie 3 fois sur 3.
 - **Second essai en clone neuf** : 51 tests réussis sur 51 en 606 s (16 écriture et agent, 27 lecture, 8 agent sur le manuel) ; interface en HTTP 200.
 - **Prochaine action** : fusion, tag `v1`, fermeture de l'ancienne PR, puis mesures de l'étape 2.
+
+- **Fin de l'étape 1 bis** : PR n° 1 fusionnée, tag `v1` ; PR n° 1 de `rag-multimodal-agentique` fermée sans fusion, branche `maintidoc` conservée.
+
+## Étape 2 : en cours (branche etape2)
+
+- **Fait** : analyse de photo (`photo.py`), fusion et reranker (`fusion.py`, `reranker.py`), branchés dans l'agent ; scripts dans `evaluation/`.
+- **Mesures** (`evaluation/resultats/`) : bge-m3 contre mxbai, MRR@10 en français 0,852 contre 0,510 ; figures 0,813 contre 0,523 ; avec le reranker initial, top 5 de 29/30 en français et 30/30 en anglais. La fusion par rang sans reranker est mauvaise pour le texte : elle n'est utilisée que pour les figures.
+- **En cours** : `uv run python -m evaluation.generer_paires` (reprend seul ; état dans `evaluation/donnees/paires_brutes.jsonl`).
+- **Prochaine action** : finir les paires, `uv run python -m evaluation.entrainer_reranker`, `evaluer_reranker`, `evaluer_photos` ; passer `TEXT_EMBED_MODEL` à bge-m3 et régler `RELEVANT_SCORE` ; tests, rapport, PR, tag `v2`.
+- **Étapes 3 et 4** : code écrit et testé avec un LLM simulé (31 tests), gardé sur la branche `etape3` ; dépendances à ajouter : `mcp<2`, `langchain-mcp-adapters`, `fastapi`, `python-multipart`, `python-telegram-bot`.

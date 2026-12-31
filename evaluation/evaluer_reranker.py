@@ -35,7 +35,7 @@ def synthetic_cases(split: str) -> list[dict[str, Any]]:
     passages = load_passages()
     cases = []
     for pair in load_pairs(split):
-        candidates = fusion.search([pair["question"]], pair["question"], k=fusion.CANDIDATES, use_reranker=False)
+        candidates = fusion.find_candidates([pair["question"]], pair["question"], user_level="technicien")
         relevant = [contains_quote(pair, c["filename"], c["content"]) for c in candidates]
         total = sum(contains_quote(pair, p["document"], p["passage"]) for p in passages)
         cases.append({"question": pair["question"], "langue": pair["langue"], "candidats": candidates, "bons": relevant, "total": total})
@@ -48,7 +48,7 @@ def manual_cases() -> list[dict[str, Any]]:
     for question in load_questions():
         total = sum(is_expected(question, p) for p in passages)
         for language in ("fr", "en"):
-            candidates = fusion.search([question[language]], question["en"], k=fusion.CANDIDATES, use_reranker=False)
+            candidates = fusion.find_candidates([question[language]], question["en"], user_level="technicien")
             relevant = [is_expected(question, c) for c in candidates]
             cases.append({"question": question[language], "langue": language, "candidats": candidates, "bons": relevant, "total": total})
     return cases

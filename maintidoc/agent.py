@@ -23,7 +23,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BeforeValidator, Field
 
-from maintidoc import config, photo, retrieval
+from maintidoc import config, fusion, photo, retrieval
 from maintidoc.schemas import clean_answer, structure_answer
 
 
@@ -229,13 +229,18 @@ def _translate(query: str) -> str:
     return lines[0].strip(' "«»') if lines else ""
 
 
+def _order(item: dict[str, Any]) -> float:
+    """Note du reranker si elle existe, sinon score de similarité."""
+    return item["rerank"] if "rerank" in item else item["score"]
+
+
 def _merge(*result_lists: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
     """Réunit des résultats en gardant le meilleur score de chaque fragment."""
     best: dict[Any, dict[str, Any]] = {}
     for item in (item for results in result_lists for item in results):
-        if item["id"] not in best or item["score"] > best[item["id"]]["score"]:
+        if item["id"] not in best or _order(item) > _order(best[item["id"]]):
             best[item["id"]] = item
-    return sorted(best.values(), key=lambda item: item["score"], reverse=True)[:k]
+    return sorted(best.values(), key=_order, reverse=True)[:k]
 
 
 def search_bilingual(
@@ -247,16 +252,11 @@ def search_bilingual(
 ) -> tuple[str, list[dict[str, Any]]]:
     """Cherche la requête et sa traduction anglaise. Renvoie la version anglaise et les résultats.
 
-    k passages sont cherchés par langue, et les k meilleurs de l'ensemble sont gardés.
+    Texte, tableaux et figures sont réunis par rang puis reclassés (fusion.py) ; k sont gardés.
     """
-    results = retrieval.search_text(query=query, kinds=kinds, k=k, user_level=user_level)
-    if _is_english(query):
-        return query, results
-    english = _translate(query)
-    if not english or english.lower() == query.lower():
-        return query, results
-    translated = retrieval.search_text(query=english, kinds=kinds, k=k, user_level=user_level)
-    return english, _merge(results, translated, k=k)
+    english = query if _is_english(query) else _translate(query) or query
+    queries = list({q.lower(): q for q in (query, english)}.values())
+    return english, fusion.search(queries, english, kinds, k=k, user_level=user_level)
 
 
 def _search_relevant(
@@ -278,9 +278,7 @@ def _search_relevant(
         prompt = REWRITE_PROMPT.format(previous=ctx.previous_question or "none", question=question)
         rewritten = str(_chat_model().invoke(prompt).content).strip()
         if rewritten and rewritten.lower() not in (query.lower(), english.lower()):
-            again = retrieval.search_text(
-                query=rewritten, kinds=kinds, k=5, user_level=ctx.user_level
-            )
+            again = fusion.search([rewritten], rewritten, kinds, k=5, user_level=ctx.user_level)
             if _top_score(again) > _top_score(results):
                 english = rewritten
             results = _merge(results, again, k=keep)
@@ -356,12 +354,12 @@ def search_figures(
     query: str = "",
     image_path: str = "",
 ) -> tuple[str, list[dict[str, Any]]]:
-    """Search document figures and diagrams using CLIP (by English text `query` OR by `image_path`).
+    """Search document figures and diagrams (by text `query` OR by `image_path`).
 
     Call this tool when the user provides an image file or asks specifically about a figure/diagram.
 
     Args:
-        query: Short English visual query when searching figures by text.
+        query: Short visual query when searching figures by text.
         image_path: Path to a query image file when provided by the user.
     """
     ctx = _get_turn_ctx()
@@ -394,11 +392,8 @@ def search_figures(
                     )
             combined = [*fig_results, *extra_text]
         elif query.strip():
-            combined = retrieval.search_images(
-                text=query.strip(),
-                k=2,
-                user_level=ctx.user_level,
-            )
+            # CLIP et descriptions réunis : bien meilleur que CLIP seul sur nos figures
+            _, combined = search_bilingual(query.strip(), ["image"], k=2, user_level=ctx.user_level)
         else:
             return "Search error: provide either `query` or `image_path`.", []
     except Exception as exc:

@@ -1,0 +1,32 @@
+{
+ "CLIP, français direct": {
+  "questions": 24,
+  "rang_1": 9,
+  "top_3": 14,
+  "MRR@10": 0.523
+ },
+ "CLIP, requête traduite": {
+  "questions": 24,
+  "rang_1": 13,
+  "top_3": 17,
+  "MRR@10": 0.671
+ },
+ "CLIP, anglais écrit à la main": {
+  "questions": 24,
+  "rang_1": 14,
+  "top_3": 20,
+  "MRR@10": 0.732
+ },
+ "descriptions seules (fr et traduction)": {
+  "questions": 24,
+  "rang_1": 13,
+  "top_3": 21,
+  "MRR@10": 0.731
+ },
+ "fusion CLIP et descriptions": {
+  "questions": 24,
+  "rang_1": 17,
+  "top_3": 22,
+  "MRR@10": 0.813
+ }
+}
