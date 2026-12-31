@@ -5,3 +5,7 @@ chroma_db/
 resultats_pdf/
 
 _backup/
+maintidoc/data/
+maintidoc/logs/
+.env
+HANDOFF.md
