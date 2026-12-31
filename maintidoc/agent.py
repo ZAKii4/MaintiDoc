@@ -34,6 +34,8 @@ class _TurnContext:
     default_image_path: str = ""
     call_count: int = 0
     source_counter: int = 0
+    previous_question: str = ""
+    relevant: bool | None = None  # une recherche a-t-elle trouvé une source pertinente ? None : inconnu
 
 
 _turn_ctx_var: contextvars.ContextVar[_TurnContext | None] = contextvars.ContextVar(
@@ -97,6 +99,15 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
 
 
 ABSENT_ANSWER: str = "Cette information n'est pas présente dans le document."
+OUT_OF_SCOPE_ANSWER: str = "Cette question sort du périmètre des documents indexés."
+# Mesuré sur des requêtes en anglais : au moins 0,57 dans le périmètre, presque toujours moins de
+# 0,50 hors sujet. En français les deux se chevauchent, d'où la reformulation avant de conclure.
+RELEVANT_SCORE = 0.55
+REWRITE_PROMPT = """Rewrite the user's question as one short standalone search query. Keep codes and names unchanged. Use the previous question only if the question depends on it. Do not answer. Output only the query, always in ENGLISH.
+
+Previous question: {previous}
+Question: {question}
+English query:"""
 IMAGE_PATH_REFUSED: str = (
     "Image path refused: only figures of indexed documents and uploaded images can be used."
 )
@@ -172,6 +183,47 @@ def _resolve_image_path(raw_path: str, query_text: str, fallback_path: str) -> s
     return ""
 
 
+def _chat_model() -> ChatOllama:
+    return ChatOllama(
+        model=config.LLM_MODEL,
+        base_url=config.OLLAMA_BASE_URL,
+        temperature=0,
+        reasoning=False,
+        num_ctx=NUM_CTX,
+    )
+
+
+def _top_score(results: list[dict[str, Any]]) -> float:
+    return max((float(item.get("score") or 0.0) for item in results), default=0.0)
+
+
+def _search_relevant(
+    query: str, kinds: list[str] | None, ctx: _TurnContext
+) -> tuple[str, list[dict[str, Any]]]:
+    """Cherche, puis recommence avec la question reformulée en anglais si le score est trop faible.
+
+    Note dans ctx.relevant si une source pertinente a été trouvée. Avec une image fournie, la
+    question (« que montre cette photo ? ») ne dit pas le sujet : on ne conclut rien.
+    """
+    results = retrieval.search_text(query=query, kinds=kinds, k=5, user_level=ctx.user_level)
+    if _top_score(results) < RELEVANT_SCORE and not ctx.default_image_path:
+        prompt = REWRITE_PROMPT.format(
+            previous=ctx.previous_question or "none", question=ctx.question or query
+        )
+        rewritten = str(_chat_model().invoke(prompt).content).strip()
+        if rewritten:
+            again = retrieval.search_text(
+                query=rewritten, kinds=kinds, k=5, user_level=ctx.user_level
+            )
+            if _top_score(again) > _top_score(results):
+                query, results = rewritten, again
+    if _top_score(results) >= RELEVANT_SCORE:
+        ctx.relevant = True
+    elif ctx.relevant is None and not ctx.default_image_path:
+        ctx.relevant = False
+    return query, results
+
+
 @tool(response_format="content_and_artifact")
 def search_document(
     query: str,
@@ -207,16 +259,11 @@ def search_document(
     filter_kinds = ["image"] if figures_only else None
 
     try:
-        results = retrieval.search_text(
-            query=query,
-            kinds=filter_kinds,
-            k=5,
-            user_level=ctx.user_level,
-        )
+        query, results = _search_relevant(query, filter_kinds, ctx)
     except Exception as exc:
         return f"Search error: {exc}", []
 
-    if not results:
+    if not results or ctx.relevant is False:
         return "No matching passages found in authorized documents.", []
 
     blocks: list[str] = []
@@ -290,7 +337,9 @@ def search_figures(
     except Exception as exc:
         return f"Search error: {exc}", []
 
-    if not combined:
+    if combined:
+        ctx.relevant = True
+    else:
         return "No matching figures found in authorized documents.", []
 
     blocks: list[str] = []
@@ -406,6 +455,19 @@ def _require_search(
     return ModelResponse(result=[AIMessage(content="", tool_calls=[call])])
 
 
+@wrap_model_call
+def _refuse_out_of_scope(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """Hors sujet : le code répond à la place du LLM, qui répondrait sinon de mémoire."""
+    ctx = _get_turn_ctx()
+    if isinstance(request.messages[-1], ToolMessage) and ctx.relevant is False:
+        return ModelResponse(result=[AIMessage(content=OUT_OF_SCOPE_ANSWER)])
+    questions = [str(m.content) for m in request.messages if isinstance(m, HumanMessage)]
+    ctx.previous_question = questions[-2] if len(questions) > 1 else ""
+    return handler(request)
+
+
 def _normalize_absence(answer: str, question: str) -> str:
     """Remplace une phrase qui dit seulement que l'information est absente par la phrase officielle.
 
@@ -433,18 +495,11 @@ def _add_original_caption(answer: str, figures: list[dict[str, Any]]) -> str:
 
 def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
     """Construit et compile l'agent LangChain ReAct avec mémoire par thread_id."""
-    llm = ChatOllama(
-        model=config.LLM_MODEL,
-        base_url=config.OLLAMA_BASE_URL,
-        temperature=0,
-        reasoning=False,
-        num_ctx=NUM_CTX,
-    )
     return create_agent(
-        model=llm,
+        model=_chat_model(),
         tools=[search_document, search_figures],
         system_prompt=SYSTEM_PROMPT,
-        middleware=[_limit_history, _require_search],
+        middleware=[_refuse_out_of_scope, _limit_history, _require_search],
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver(),
     )
 
@@ -588,5 +643,5 @@ def ask(
         "sources": sources,
         "figures": figures,
         "duree": duree,
-        "structure": structure_answer(reponse, sources, absent=reponse == ABSENT_ANSWER),
+        "structure": structure_answer(reponse, sources, absent=reponse in (ABSENT_ANSWER, OUT_OF_SCOPE_ANSWER)),
     }

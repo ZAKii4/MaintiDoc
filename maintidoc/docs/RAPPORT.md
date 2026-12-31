@@ -8,7 +8,7 @@ Module du Pr. Youssfi, EMSI, 5IIR. Décembre 2026.
 
 MaintiDoc répond en français à des questions sur des manuels techniques en PDF. Il exploite le texte, les tableaux et les figures, cite la page de chaque information et dit clairement quand une information est absente. Tout fonctionne en local, avec des modèles open source.
 
-Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **12 questions sur 12**. Les **38 tests automatiques** réussissent.
+Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **12 questions sur 12**. Les **42 tests automatiques** réussissent.
 
 ## 1. Contexte
 
@@ -81,9 +81,9 @@ Le comportement attendu de l'agent est décrit dans `SPEC.md`, section 4. Voici 
 
 | Prévu | Comportement actuel | Raison ou conséquence |
 | --- | --- | --- |
-| Hors sujet : pas d'outil | Seules les salutations évitent la recherche. « Quelle est la capitale du Maroc ? » en déclenche une | Le code ne sait pas reconnaître un hors sujet, et une réponse de mémoire est un risque en maintenance |
-| Information absente : la phrase prévue, sans rien d'autre | La phrase prévue remplace un simple constat d'absence. Toute réponse plus riche est gardée, par exemple « La capitale du Maroc est Rabat », suivie d'un avertissement | Le code ne doit jamais effacer une réponse utile. L'incertitude est alors « élevée » |
-| Requête en anglais | Consigne donnée, mais 6 requêtes sur 11 étaient en français ou mêlées. La recherche imposée reprend la question telle quelle | Les réponses étaient justes dans ces essais. La traduction est à fiabiliser |
+| Hors sujet : pas d'outil | Une recherche a lieu, sauf pour une salutation. Si aucune source n'est pertinente, le code répond « Cette question sort du périmètre des documents indexés. », sans rien tirer de la mémoire du LLM | La recherche sert à reconnaître le hors sujet. Limite : une question proche du vocabulaire du manuel (« symbole chimique de l'or ») passe encore |
+| Information absente : la phrase prévue, sans rien d'autre | La phrase prévue remplace un simple constat d'absence. Une réponse plus riche est gardée | Le code ne doit jamais effacer une réponse utile. Sans page vérifiée, l'incertitude est « élevée » |
+| Requête en anglais | Consigne donnée, mais 6 requêtes sur 11 étaient en français ou mêlées. Si le score est faible, le code fait reformuler la question en anglais et cherche de nouveau | Une requête française au score correct n'est pas reformulée et peut manquer le bon passage |
 | `kinds` filtre par type | Seul le filtre « figures uniquement » est respecté | Le modèle restreint parfois la recherche à tort |
 | Sources numérotées `[S1]` | Balises `<source id="S1">` | Demandé par la section 8 : le contenu est marqué comme une donnée |
 | Chaque fait cité `(p. X)` | Consigne donnée. Le code vérifie les pages citées, mais n'ajoute pas celles qui manquent | Une réponse sans page vérifiée a une incertitude « élevée » |
@@ -113,7 +113,7 @@ Mesures réalisées le 31 décembre 2026 sur un Mac M4 avec 16 Go de mémoire.
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 12 sur 12 (objectif : 9) |
 | Bon passage dans les 5 premiers, article | 16 sur 17 (objectif : 13) |
-| Tests automatiques | 38 réussis sur 38, en 4 minutes environ (trois groupes lancés ensemble) |
+| Tests automatiques | 42 réussis sur 42, en 4 à 6 minutes (trois groupes lancés ensemble) |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Réponse de l'agent | de 16 à 24 s pendant la démonstration |
 

@@ -47,3 +47,9 @@
 - **Fait** : la phrase d'absence n'écrase plus une réponse utile (D13) ; écarts avec la section 4 du SPEC décrits dans le rapport ; PDF régénéré.
 - **Preuve** : 2 nouveaux tests, en échec avant la correction ; 38 tests réussis sur 38 en 252 s, en trois groupes simultanés (écriture en base, LLM sur le manuel, lecture seule).
 - **Problèmes** : le rapport affirmait que l'agent traduit toujours sa requête en anglais, ce qui est faux ; texte corrigé. `clarification_demandee` vaut vrai pour une simple salutation qui finit par une question ; ce champ n'est pas affiché et sera repris à l'étape 2.
+
+## Question hors sujet
+
+- **Fait** : sans source pertinente, le code répond « Cette question sort du périmètre des documents indexés. » à la place du LLM (D14) ; ligne « Hors sujet » du rapport et PDF à jour.
+- **Preuve** : 3 tests avec LLM simulé et 1 test réel sur la capitale du Maroc ; 42 tests réussis sur 42 en 357 s, en trois groupes simultanés.
+- **Problèmes** : « Quel est le symbole chimique de l'or ? » passe encore le seuil (0,58), et le LLM répond « Au » avec un avertissement.

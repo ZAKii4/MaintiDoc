@@ -5,7 +5,9 @@ from __future__ import annotations
 from itertools import product
 from types import SimpleNamespace
 
+import pytest
 from langchain.agents.middleware import ModelResponse
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from maintidoc import agent
@@ -160,3 +162,86 @@ def test_structured_answer_checks_citations_against_sources() -> None:
     assert structure_answer(agent.ABSENT_ANSWER, [], absent=True).incertitude == "élevée"
     question = structure_answer("De quel moteur parlez-vous ?", [])
     assert question.clarification_demandee and not good.clarification_demandee
+
+
+class _ScriptedLLM(GenericFakeChatModel):
+    """LLM simulé : il rend ses réponses dans l'ordre et échoue si on l'appelle une fois de trop."""
+
+    def bind_tools(self, *_args: object, **_kwargs: object) -> "_ScriptedLLM":
+        return self
+
+
+def _ask_scripted(
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    scores: dict[str, float],
+    answers: list[str],
+    **kwargs: object,
+) -> tuple[dict, list, list[str]]:
+    """Pose une question à l'agent complet, avec un LLM et une recherche simulés."""
+    script = iter([AIMessage(content=answer) for answer in answers])
+    monkeypatch.setattr(agent, "_chat_model", lambda: _ScriptedLLM(messages=script))
+    queries: list[str] = []
+
+    def search(query: str, **_kwargs: object) -> list[dict]:
+        queries.append(query)
+        return [
+            {"id": "a", "kind": "texte", "filename": "m.pdf", "page": 3, "content": "Text.", "score": scores[query]}
+        ]
+
+    monkeypatch.setattr(agent.retrieval, "search_text", search)
+    graph = agent.build_agent()
+    result = agent.ask(question, thread_id="simulé", agent_graph=graph, **kwargs)
+    history = graph.get_state({"configurable": {"thread_id": "simulé"}}).values["messages"]
+    assert next(script, None) is None, "réponses du LLM non utilisées"
+    return result, history, queries
+
+
+CAPITAL = "Quelle est la capitale du Maroc ?"
+MEMORY = "La capitale du Maroc est Rabat."
+
+
+def test_off_topic_answer_never_comes_from_the_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deux brouillons de mémoire, puis la reformulation : le LLM n'est plus appelé ensuite."""
+    result, history, queries = _ask_scripted(
+        monkeypatch,
+        CAPITAL,
+        {CAPITAL: 0.36, "capital of Morocco": 0.37},
+        [MEMORY, MEMORY, "capital of Morocco"],
+    )
+    assert result["reponse"] == "Cette question sort du périmètre des documents indexés."
+    assert queries == [CAPITAL, "capital of Morocco"]
+    assert (result["sources"], result["structure"].incertitude) == ([], "élevée")
+    # Rien de la mémoire du LLM ne reste dans la conversation
+    assert not any("Rabat" in str(message.content) for message in history)
+
+
+def test_relevant_question_is_not_declared_off_topic(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Une question française au score faible est gardée si sa version anglaise trouve une source."""
+    question = "Quel extincteur pour un feu de métal ?"
+    final = "Un extincteur de classe D (m.pdf, p. 3)."
+    result, _, _ = _ask_scripted(
+        monkeypatch,
+        question,
+        {question: 0.45, "metal fire extinguisher": 0.74},
+        [final, final, "metal fire extinguisher", final],
+    )
+    assert (result["reponse"], result["sources"][0]["score"]) == (final, 0.74)
+    # Un bon score suffit : pas de reformulation
+    result, _, queries = _ask_scripted(monkeypatch, question, {question: 0.7}, [final, final, final])
+    assert (result["reponse"], queries) == (final, [question])
+
+
+def test_question_with_an_image_is_never_off_topic(monkeypatch: pytest.MonkeyPatch) -> None:
+    call = {"name": "search_document", "args": {"query": "x"}, "id": "1"}
+    script = iter([AIMessage(content="", tool_calls=[call]), AIMessage(content="Une vanne.")])
+    monkeypatch.setattr(agent, "_chat_model", lambda: _ScriptedLLM(messages=script))
+    monkeypatch.setattr(
+        agent.retrieval,
+        "search_text",
+        lambda **_kwargs: [{"id": "a", "kind": "texte", "page": 1, "score": 0.3}],
+    )
+    result = agent.ask(
+        "Que montre cette photo ?", thread_id="i", image_path="photo.png", agent_graph=agent.build_agent()
+    )
+    assert result["reponse"] == "Une vanne."

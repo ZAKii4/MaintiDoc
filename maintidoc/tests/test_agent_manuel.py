@@ -53,6 +53,12 @@ def test_information_absent_from_the_manual() -> None:
     assert not re.search(r"\d+\s*(N·?m|ft|lb|in)", result["reponse"], flags=re.IGNORECASE)
 
 
+def test_off_topic_question_is_refused() -> None:
+    result = _ask("Quelle est la capitale du Maroc ?")
+    assert result["reponse"] == "Cette question sort du périmètre des documents indexés."
+    assert len(result["appels"]) >= 1 and result["sources"] == []
+
+
 def test_long_conversation_stays_within_the_context_window() -> None:
     """Après 10 tours chargés de sources, le prompt reste sous num_ctx et la réponse reste juste."""
     graph = agent.build_agent()

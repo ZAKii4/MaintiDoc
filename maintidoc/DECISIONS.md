@@ -51,7 +51,7 @@ PyMuPDF fusionnait les figures 1-5 et 1-6 et collait les colonnes : on ne savait
 
 Sur le manuel, l'agent a répondu une fois de mémoire, sans chercher. Un middleware impose désormais une recherche, sauf pour une salutation. Une phrase qui dit seulement que l'information est absente devient la phrase officielle. Si l'image fournie est une figure indexée, sa légende d'origine est ajoutée, car la traduction perd le terme exact (« points de fixation » pour *tie-down points*).
 
-Conséquence acceptée : une question de culture générale déclenche aussi une recherche.
+Conséquence acceptée : une question de culture générale déclenche aussi une recherche (voir D14).
 
 ## D10. Historique envoyé au LLM
 
@@ -70,3 +70,12 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 - **Défaut trouvé à l'audit** : la règle de D9 ignorait les chiffres déjà présents dans la question. « Oui, la pression est de 3000 PSI, mais la tolérance n'est pas mentionnée » devenait « Cette information n'est pas présente dans le document ».
 - **Correction** : la phrase entière doit être un constat d'absence (un sujet, une formule de la liste fermée, puis le document). Un chiffre protège toujours la réponse, sauf celui d'une référence reprise de la question (Cessna 172, GPT-4).
 - **Limite acceptée** : au moindre doute, la phrase du modèle reste telle quelle, même si elle signale une absence.
+
+## D14. Question hors sujet : le code répond à la place du LLM
+
+- **Problème** : « Quelle est la capitale du Maroc ? » donnait « Rabat », tiré de la mémoire du modèle, suivi d'un avertissement.
+- **Règle** : si aucune recherche ne trouve de source pertinente (score d'au moins 0,55), le code répond « Cette question sort du périmètre des documents indexés. » Le LLM n'est pas rappelé, donc rien de sa mémoire n'entre dans la réponse ni dans l'historique.
+- **Pourquoi une seconde recherche en anglais** : en français, les scores se chevauchent (0,45 pour « Quel extincteur pour un feu de métal ? », 0,52 pour « Combien font 12 fois 7 ? »). Un seuil seul aurait rejeté de vraies questions de sécurité. Sous 0,55, le LLM reformule donc la question en anglais et le code cherche de nouveau.
+- **Mesure** : sur 29 questions, 27 bien classées avant le réglage final de la consigne. Erreurs : une question de suivi (« Et la durée ? ») restée en français, et « le symbole chimique de l'or », proche des symboles de danger du manuel.
+- **Exceptions** : une question avec image et une recherche en panne ne sont jamais déclarées hors sujet.
+- **Prompt inchangé** : retirer la mention « culture générale » du prompt système a changé la réponse sur le Cessna 172 et fait échouer un test, 2 fois sur 2. La mention reste, et c'est le code qui décide.
