@@ -1,1 +1,1 @@
-"""MaintiDoc — Partie I : RAG multimodal agentique."""
+"""Package MaintiDoc — Assistant documentaire RAG multimodal et agentique."""

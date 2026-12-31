@@ -1,57 +1,169 @@
-# MaintiDoc — Partie I : RAG multimodal agentique
+# MaintiDoc
 
-Assistant de questions-réponses sur un PDF contenant du texte, des tableaux et des images,
-avec réponses sourcées par page. Tous les modèles s'exécutent en local.
-Il ne pilote aucun équipement et ne remplace pas un technicien habilité.
+MaintiDoc répond aux questions d'un technicien à partir de manuels PDF : texte, tableaux et figures. Chaque réponse cite ses pages. Tout fonctionne en local, avec des modèles open source.
 
-## Installation (macOS)
+Projet de la première partie du module du Pr. Youssfi (EMSI, 5IIR).
 
-Prérequis : [Ollama](https://ollama.com), [uv](https://docs.astral.sh/uv/),
-PostgreSQL 17 et pgvector (`brew install postgresql@17 pgvector`).
+![Réponse à une question de procédure, avec ses sources](docs/04-procedure-sources.png)
 
-```bash
-uv venv -p 3.11 .venv
-uv pip install -p .venv/bin/python -r requirements.txt
-ollama pull qwen3:8b && ollama pull qwen2.5vl:3b && ollama pull bge-m3
-```
+## Installation
 
-CLIP (`openai/clip-vit-base-patch32`) est téléchargé depuis Hugging Face à la première indexation.
-
-## Exécution
+Prérequis : macOS, [Homebrew](https://brew.sh), [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com), 16 Go de mémoire et environ 12 Go de disque libre.
 
 ```bash
-scripts/db.sh start                      # PostgreSQL du projet, port 5433
-source .venv/bin/activate
-python -m maintidoc.indexing data/attention_is_all_you_need.pdf   # ou depuis l'interface
-streamlit run app.py                     # http://127.0.0.1:8501
-scripts/db.sh stop                       # à la fin
+git clone https://github.com/ZAKii4/MaintiDoc.git
+cd MaintiDoc
 ```
 
-Sans Homebrew : `docker compose up -d` (voir `docker-compose.yml`, non testé).
+Toutes les commandes se lancent depuis la racine du dépôt.
 
-Le PDF de démonstration n'est pas à redistribuer sans vérifier ses droits ; placez votre copie
-dans `data/attention_is_all_you_need.pdf`.
-
-## Tests
+### 1. Dépendances Python
 
 ```bash
-pytest                                   # unitaires + intégration PGVector (base indexée)
-python scripts/evaluate.py les-deux      # questions de référence avec le LLM (≈ 15 à 20 min)
-python scripts/inspect_extraction.py data/attention_is_all_you_need.pdf
+uv sync
 ```
 
-## Organisation
+### 2. PostgreSQL 17 et pgvector, sur le port 5433
+
+```bash
+brew install postgresql@17 pgvector
+export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
+```
+
+Le projet utilise le port 5433, pour ne pas gêner un autre PostgreSQL déjà installé sur 5432. Règle-le une fois, puis démarre le serveur :
+
+```bash
+grep -q '^port = 5433' /opt/homebrew/var/postgresql@17/postgresql.conf || echo 'port = 5433' >> /opt/homebrew/var/postgresql@17/postgresql.conf
+brew services start postgresql@17
+pg_isready -h localhost -p 5433
+```
+
+Crée la base (une seule fois ; ignore l'erreur « already exists ») :
+
+```bash
+createdb -h localhost -p 5433 maintidoc
+psql -h localhost -p 5433 -d maintidoc -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
+
+Pour une autre adresse, copie `.env.example` en `.env` et modifie `MAINTIDOC_DSN`.
+
+### 3. Modèles Ollama
+
+```bash
+ollama pull qwen3:8b
+ollama pull qwen2.5vl:3b
+ollama pull mxbai-embed-large
+```
+
+Le modèle CLIP (ViT-B-32) se télécharge seul à la première utilisation.
+
+## Utilisation
+
+### Indexer les documents
+
+```bash
+uv run python -m maintidoc.ingestion
+uv run python -m maintidoc.ingestion "pdfs/attention is all you need.pdf"
+```
+
+La première commande indexe le manuel par défaut, en accès `technicien`. Compte environ 2 minutes la première fois. Pour un autre PDF, choisis le niveau avec `--access-level public`, `technicien` ou `responsable`.
+
+### Lancer l'interface
+
+```bash
+uv run streamlit run maintidoc/app.py --server.address localhost
+```
+
+Ouvre <http://localhost:8501>. Garde `--server.address localhost` : sans cette option, Streamlit est accessible aux autres machines du réseau.
+
+### Lancer les tests
+
+```bash
+uv run python -m pytest maintidoc/tests
+```
+
+Compte 6 à 10 minutes : les tests utilisent la vraie base et les vrais modèles. Ils suppriment eux-mêmes les documents qu'ils créent.
+
+## Architecture
+
+```text
+ PDF
+  |
+  v
+ ingestion.py ----- LlamaIndex + PyMuPDF : texte, tableaux, figures
+  |                        |
+  |                        +--> vision.py      description des photos (qwen2.5vl:3b)
+  |                        +--> embeddings.py  mxbai (texte, 1024) et CLIP (image, 512)
+  v
+ PostgreSQL 17 + pgvector (port 5433)
+  documents | data_maintidoc_chunks | images_clip
+  ^
+  | filtre SQL sur le niveau d'accès
+  |
+ retrieval.py ----- search_text, search_images
+  ^
+  | 3 recherches au plus par question
+  |
+ agent.py --------- LangChain + qwen3:8b, mémoire par conversation
+  ^
+  |
+ app.py ----------- Streamlit : indexation, chat, sources, figures
+```
 
 | Fichier | Rôle |
-|---|---|
-| `maintidoc/extraction.py` | Lecteur LlamaIndex : texte, tableaux, figures |
-| `maintidoc/vision.py` | Embeddings CLIP et descriptions d'images |
-| `maintidoc/indexing.py` | Découpage, embeddings, écriture PGVector |
-| `maintidoc/store.py` | Index PGVector et registre des documents |
-| `maintidoc/retrieval.py` | Recherche texte, tableaux, figures (hybride), pages |
-| `maintidoc/rag.py` | Contexte sourcé, génération, contrôle des citations |
-| `maintidoc/agent.py` | Agent LangChain : outils, contexte, repli |
-| `app.py` | Interface Streamlit |
+| --- | --- |
+| `config.py` | Réglages, chemins, niveaux d'accès |
+| `db.py` | Schéma, connexions, transaction d'indexation |
+| `ingestion.py` | Du PDF à la base |
+| `vision.py`, `embeddings.py` | Modèles de vision et vecteurs |
+| `retrieval.py` | Recherche, sans LLM |
+| `agent.py`, `schemas.py` | Agent, outils et sortie structurée |
+| `app.py` | Interface |
 
-La note technique est dans [`docs/note_technique.md`](docs/note_technique.md), les réponses
-observées dans [`docs/resultats_evaluation.md`](docs/resultats_evaluation.md).
+## Réponse à l'énoncé
+
+| Exigence | Réalisation |
+| --- | --- |
+| 1. PDF avec texte, images et tableaux | Manuel de la FAA (28 pages, 4 tableaux, 29 figures) et article (11 pages, 3 tableaux, 3 figures) |
+| 2. LlamaIndex, embeddings open source, PGVector | `ingestion.py`, `mxbai-embed-large`, `PGVectorStore` |
+| 3. CLIP et descriptions d'images indexées | Table `images_clip`, et descriptions indexées comme du texte |
+| 4. RAG avec Qwen via Ollama | `qwen3:8b`, réponses fondées sur les passages retrouvés |
+| 5. Interface Streamlit | `app.py` |
+| 6. Orchestration agentique LangChain | `create_agent`, 3 outils, mémoire, 3 recherches au plus |
+
+## Résultats
+
+| Mesure | Résultat |
+| --- | --- |
+| Bon passage dans les 5 premiers, manuel | 13 questions sur 13 |
+| Bon passage dans les 5 premiers, article | 16 questions sur 17 |
+| Tests automatiques | 51 réussis sur 51 |
+| Indexation du manuel, sans cache | de 88 à 128 s |
+| Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
+
+Les questions sont dans `maintidoc/tests/questions_manuel.json` et `maintidoc/tests/questions.json`. Pour le manuel, une question compte seulement si la page **et** le type (texte, tableau, figure) sont bons.
+
+## Sources des documents
+
+- `pdfs/faa_amt_general_ch1.pdf` : chapitre 1 de l'*Aviation Maintenance Technician Handbook – General* (FAA-H-8083-30B, 2023), publié par la [Federal Aviation Administration](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation). Œuvre du gouvernement américain, dans le domaine public.
+- `pdfs/attention is all you need.pdf` : Vaswani et al., NIPS 2017. Il sert aux tests de non-régression.
+
+## Limites
+
+- MaintiDoc aide à trouver une information. Il ne remplace ni le manuel du constructeur, ni un technicien habilité.
+- Le niveau d'accès de l'utilisateur est un réglage (`MAINTIDOC_USER_LEVEL`), pas une authentification.
+- Les descriptions de photos par le petit modèle de vision sont parfois fausses. La légende exacte du PDF est toujours affichée.
+- Les PDF scannés, sans texte, ne sont pas pris en charge.
+- La mémoire de conversation est perdue à l'arrêt de l'application, et ne garde que les derniers échanges.
+- Les réponses en français traduisent un manuel en anglais : en cas de doute, lis la page citée.
+
+## Captures
+
+| | |
+| --- | --- |
+| [Accueil](docs/01-accueil.png) | [Indexation en cours](docs/02-indexation-en-cours.png) |
+| [Indexation terminée](docs/03-indexation-terminee.png) | [Procédure et sources](docs/04-procedure-sources.png) |
+| [Valeur d'un tableau](docs/05-valeur-tableau.png) | [Question sur une figure](docs/06-figure.png) |
+| [PostgreSQL arrêté](docs/07-erreur-postgresql.png) | |
+
+Voir aussi [l'ancienne version](docs/ANCIENNE_VERSION.md), [le rapport](docs/RAPPORT.md), [le scénario de démonstration](docs/DEMO.md), [les décisions](docs/DECISIONS.md) et [le plan de l'étape 2](docs/PLAN_ETAPE2.md).

@@ -1,0 +1,108 @@
+# Décisions prises en autonomie
+
+Chaque entrée indique la décision, sa raison et, si besoin, ses limites.
+
+## D1. Test d'absence (GPT-4, ROUGE) : liste fermée et zéro score
+
+Le test accepte une liste fermée de formulations (« pas présente », « pas mentionné(e) », « ne figure pas », « n'est pas indiqué(e) »). En contrepartie, il refuse désormais tout nombre décimal ou pourcentage dans la réponse. Il est donc plus tolérant sur la phrase, et plus strict sur le fond.
+
+## D2. Information absente : correction dans l'outil, pas dans le prompt
+
+- **Problème** : à une question sur ROUGE, l'agent répondait par des scores BLEU.
+- **Tentative 1, abandonnée** : durcir la règle dans le prompt système. Réponse pire (28.4 attribué à CNN/DailyMail), 3 échecs sur 3.
+- **Tentative 2, retenue** : `search_document` compare les sigles et références de la question aux sources, et ajoute un avertissement s'ils n'y figurent pas. 3 passages verts sur 3.
+- **Limite** : seuls les termes de type sigle ou référence (GPT-4, HX-500) sont contrôlés, pas les mots ordinaires.
+
+## D3. Interface : vérifier les services avant d'interroger l'agent
+
+Les outils de l'agent renvoient leurs erreurs au LLM. Si PostgreSQL ou un modèle manque, celui-ci répondrait à tort que l'information est absente. `app.py` contrôle donc PostgreSQL, Ollama et les modèles avant chaque action, et de nouveau quand une recherche ne ramène aucune source.
+
+## D4. Chapitre 1 du manuel FAA, malgré ses 28 pages
+
+La consigne demandait 30 à 70 pages. Le chapitre 1 (*Safety, Ground Operations & Servicing*) en a 28, mais c'est le seul centré à la fois sur la sécurité et sur les procédures, avec des photos et de vrais tableaux. Les chapitres dans la fourchette conviennent moins : 5 (physique), 6 (calcul de masse et centrage), 10 (2 tableaux), 14 (aucun tableau).
+
+| Chapitre | Pages | Images ≥ 150 px | Tableaux détectés |
+| --- | --- | --- | --- |
+| 1 Safety, Ground Operations & Servicing | 28 | 19 | 3 |
+| 5 Physics | 62 | 50 | 4 |
+| 6 Weight & Balance | 33 | 22 | 19 |
+| 10 Inspection | 39 | 15 | 2 |
+| 14 Human Factors | 32 | 41 | 0 |
+
+## D5. Document par défaut et anciens tests
+
+`config.DEFAULT_PDF_PATH` désigne maintenant le manuel. Les anciens tests ingèrent ce chemin et attendent l'article. Leurs fichiers ne sont pas modifiés : `tests/conftest.py` leur fournit l'article.
+
+`test_failed_reindex_keeps_previous_version` utilise une image de 64 px, que le nouveau filtre (150 px) écarterait. Ce test porte sur l'atomicité, pas sur le filtre : `conftest.py` abaisse le seuil à 64 px pour lui seul. Le filtre a son propre test, au seuil réel.
+
+## D6. Figures vectorielles rendues en image
+
+Dans ce manuel, beaucoup de figures sont des dessins vectoriels dont l'image intégrée n'est qu'une ombre : l'extraire donnait une silhouette noire. Le cadre complet de la figure est donc rendu à 150 dpi. Les étiquettes viennent du texte du PDF, exact, et non du VLM.
+
+## D7. Le VLM ne transcrit plus de texte sur les photos
+
+`qwen2.5vl:3b` inventait des inscriptions (« 1000 PSI » sur une bouteille d'azote) et inversait les chiffres du losange de risque. Il décrit seulement la scène ; toute phrase contenant un chiffre ou une citation est retirée.
+
+## D8. Tableaux fusionnés
+
+PyMuPDF fusionnait les figures 1-5 et 1-6 et collait les colonnes : on ne savait plus à quelle classe de feu correspondait chaque « X ». Les tableaux sont séparés à la légende, puis les cellules redécoupées sur les filets tracés.
+
+## D9. Règles de l'agent appliquées par le code
+
+Sur le manuel, l'agent a répondu une fois de mémoire, sans chercher. Un middleware impose désormais une recherche, sauf pour une salutation. Une phrase qui dit seulement que l'information est absente devient la phrase officielle. Si l'image fournie est une figure indexée, sa légende d'origine est ajoutée, car la traduction perd le terme exact (« points de fixation » pour *tie-down points*).
+
+Conséquence acceptée : une question de culture générale déclenche aussi une recherche (voir D14).
+
+## D10. Historique envoyé au LLM
+
+Mesure : les consignes et les outils font 930 jetons, et chaque recherche en ajoute environ 1 500. Sans limite, la fenêtre de 8 192 jetons débordait vers la 6e question, et Ollama coupait alors le début du prompt. Le LLM reçoit maintenant le tour en cours entier et, pour les 4 derniers tours au plus, la question et la réponse (3 500 caractères). Une question de suivi relance donc une recherche.
+
+## D11. Sortie structurée calculée par le code
+
+`ask()` renvoie en plus `structure` (SPEC §8.7). Les citations sont relevées dans la réponse et comparées aux sources, ce qui est vérifiable et n'ajoute aucun appel au LLM. Faire produire ce format par le LLM est prévu à l'étape 2.
+
+## D12. Nettoyage des tests
+
+Une fixture supprime les documents absents avant les tests et indexés par eux, même après un échec. L'article et le manuel restent en base. Huit dossiers d'images vides, créés le 10 décembre par une session antérieure, n'ont pas été supprimés : ils ne sont pas dans la liste autorisée, sont ignorés par git et ne gênent pas.
+
+## D13. La phrase d'absence n'écrase plus une réponse utile
+
+- **Défaut trouvé à l'audit** : la règle de D9 ignorait les chiffres déjà présents dans la question. « Oui, la pression est de 3000 PSI, mais la tolérance n'est pas mentionnée » devenait « Cette information n'est pas présente dans le document ».
+- **Correction** : la phrase entière doit être un constat d'absence (un sujet, une formule de la liste fermée, puis le document). Un chiffre protège toujours la réponse, sauf celui d'une référence reprise de la question (Cessna 172, GPT-4).
+- **Limite acceptée** : au moindre doute, la phrase du modèle reste telle quelle, même si elle signale une absence.
+
+## D14. Question hors sujet : le code répond à la place du LLM
+
+- **Problème** : « Quelle est la capitale du Maroc ? » donnait « Rabat », tiré de la mémoire du modèle, suivi d'un avertissement.
+- **Règle** : si aucune recherche ne trouve de source pertinente (score d'au moins 0,55), le code répond « Cette question sort du périmètre des documents indexés. » Le LLM n'est pas rappelé, donc rien de sa mémoire n'entre dans la réponse ni dans l'historique.
+- **Pourquoi une seconde recherche en anglais** : en français, les scores se chevauchent (0,45 pour « Quel extincteur pour un feu de métal ? », 0,52 pour « Combien font 12 fois 7 ? »). Un seuil seul aurait rejeté de vraies questions de sécurité. Sous 0,55, le LLM reformule donc la question en anglais et le code cherche de nouveau.
+- **Mesure** : sur 29 questions, 27 bien classées avant le réglage final de la consigne. Erreurs : une question de suivi (« Et la durée ? ») restée en français, et « le symbole chimique de l'or », proche des symboles de danger du manuel.
+- **Exceptions** : une question avec image et une recherche en panne ne sont jamais déclarées hors sujet.
+- **Prompt inchangé** : retirer la mention « culture générale » du prompt système a changé la réponse sur le Cessna 172 et fait échouer un test, 2 fois sur 2. La mention reste, et c'est le code qui décide.
+
+## D15. Recherche bilingue
+
+- **Problème** : « Combien de temps laisser refroidir le démarreur d'un moteur à turbine ? » ne trouvait que les pages 14 et 15 (0,66). La réponse est page 13.
+- **Règle** : le code cherche la requête et sa traduction anglaise (`temperature=0`, cache en mémoire, rien n'est écrit sur disque). Il garde le meilleur score par passage. Une requête n'est pas traduite si elle contient un mot-outil anglais, et ni accent ni mot-outil français.
+- **Nombre de passages** : les scores sont plus hauts en anglais. Avec 5 passages, un tableau trouvé seulement en français (page 21) disparaissait. La première recherche en garde donc 8, les suivantes 5.
+- **Temps ajouté** : la recherche passe de 0,2 à 1,7 s environ, dont 0,7 s de traduction (médiane sur 29 questions).
+- **Seuil hors sujet** : 0,55 reste bon. Sur 29 questions, 0 rejet à tort et 1 acceptation à tort (« symbole chimique de l'or », 0,595). À 0,58, une vraie question serait rejetée.
+
+## D16. Citations contrôlées dans le texte
+
+- **Défaut** : le code comparait les pages aux sources, mais rangeait le résultat dans `structure`, que l'interface n'affiche pas. Le texte gardait la page inventée. De plus, `app.py` reformatait la réponse après le contrôle.
+- **Cause des mauvais noms de fichier** : la consigne citait en exemple « (attention is all you need.pdf, p. 5) », et le modèle recopiait ce nom. L'exemple a été retiré, et chaque passage commence par sa référence exacte.
+- **Règle** : une page citée doit être celle d'un passage reçu pendant ce tour, dans le même fichier. Sinon, la citation est remplacée par « (référence non vérifiée) ». C'est la dernière étape avant l'affichage.
+- **Limite** : une page citée sans nom de fichier est acceptée si un passage reçu porte ce numéro.
+
+## D17. Dépôt officiel et historique
+
+- `ZAKii4/MaintiDoc` devient le dépôt officiel. L'historique de développement est importé avec `git filter-repo`, et l'ancienne version reste accessible par le tag `v0-partie1-initiale`.
+- Pendant l'import, les chemins personnels des anciens commits ont été remplacés par `~`. Les identifiants de commit cités dans les anciens documents ne correspondent donc plus.
+- `docs/` passe à la racine. Les dépendances propres au notebook du TP (ChromaDB, Jupyter, matplotlib) sont retirées.
+
+## D18. Outil lire_page, repris de v0
+
+- L'outil lit tout ce qui est indexé sur une page donnée. Le filtre d'accès reste en SQL.
+- Si plusieurs documents ont cette page, l'outil demande lequel, au lieu de choisir à la place de l'utilisateur.
+- Le score affiché est « page demandée » : la page n'est pas comparée à une question.

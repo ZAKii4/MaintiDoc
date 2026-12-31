@@ -1,51 +1,109 @@
-"""Configuration centrale. Chaque valeur peut être surchargée par variable d'environnement (.env)."""
+"""Configuration centrale de MaintiDoc (variables d'environnement et constantes)."""
 
+from __future__ import annotations
+
+import filecmp
 import os
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / ".env")
+MAINTIDOC_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = MAINTIDOC_DIR.parent
+
+load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+# PostgreSQL 17 écoute sur le port 5433 sur cette machine Homebrew (postgresql@14 occupe la conf 5432)
+MAINTIDOC_DSN: str = os.getenv("MAINTIDOC_DSN", "postgresql://localhost:5433/maintidoc")
+OLLAMA_BASE_URL: str = os.getenv("MAINTIDOC_OLLAMA_URL", "http://localhost:11434")
+
+# Modèles
+LLM_MODEL: str = os.getenv("MAINTIDOC_LLM_MODEL", "qwen3:8b")
+VLM_MODEL: str = os.getenv("MAINTIDOC_VLM_MODEL", "qwen2.5vl:3b")
+TEXT_EMBED_MODEL: str = os.getenv("MAINTIDOC_EMBED_MODEL", "mxbai-embed-large")
+TEXT_EMBED_DIM: int = 1024
+MXBAI_QUERY_INSTRUCTION: str = "Represent this sentence for searching relevant passages:"
+
+CLIP_MODEL_NAME: str = os.getenv("MAINTIDOC_CLIP_MODEL", "ViT-B-32")
+CLIP_PRETRAINED: str = os.getenv("MAINTIDOC_CLIP_PRETRAINED", "laion2b_s34b_b79k")
+CLIP_EMBED_DIM: int = 512
+
+# Table PGVectorStore LlamaIndex -> crée public.data_maintidoc_chunks
+PGVECTOR_TABLE: str = "maintidoc_chunks"
+PGVECTOR_DATA_TABLE: str = f"data_{PGVECTOR_TABLE}"
+
+# Gouvernance et contrôle d'accès (SPEC.md §8.1)
+ACCESS_LEVELS: tuple[str, ...] = ("public", "technicien", "responsable")
+ACCESS_RANK: dict[str, int] = {"public": 0, "technicien": 1, "responsable": 2}
+DEFAULT_DOC_VERSION: str = "v1"
+DEFAULT_DOC_ACCESS_LEVEL: str = "public"
+DEFAULT_USER_ACCESS_LEVEL: str = os.getenv("MAINTIDOC_USER_LEVEL", "technicien")
+
+# Types de fragments textuels indexés dans PGVectorStore
+VALID_TEXT_KINDS: tuple[str, ...] = ("texte", "tableau", "description_image")
+
+# Limites agent (SPEC.md §4 et §8.4)
+MAX_TOOL_CALLS: int = 3
+AGENT_RECURSION_LIMIT: int = 10
+
+# Répertoires locaux (gitignorés pour data/ et logs/)
+DATA_DIR: Path = MAINTIDOC_DIR / "data"
+IMAGES_DIR: Path = DATA_DIR / "images"
+UPLOADS_DIR: Path = DATA_DIR / "uploads"
+CACHE_DIR: Path = DATA_DIR / "cache"
+LOGS_DIR: Path = MAINTIDOC_DIR / "logs"
+AGENT_LOG_PATH: Path = LOGS_DIR / "agent.jsonl"
+
+# Documents fournis : le manuel de la FAA (domaine public) est le document par défaut
+MANUAL_PDF_PATH: Path = PROJECT_ROOT / "pdfs" / "faa_amt_general_ch1.pdf"
+ARTICLE_PDF_PATH: Path = PROJECT_ROOT / "pdfs" / "attention is all you need.pdf"
+DEFAULT_PDF_PATH: Path = MANUAL_PDF_PATH
+MANUAL_ACCESS_LEVEL: str = "technicien"
 
 
-def _env(name: str, default: str) -> str:
-    return os.getenv(name, default)
+def default_access_level(pdf_path: str | Path) -> str:
+    """Niveau d'accès par défaut d'un PDF : le manuel, même copié, est réservé aux techniciens."""
+    path = Path(pdf_path)
+    is_manual = (
+        path.is_file()
+        and MANUAL_PDF_PATH.is_file()
+        and filecmp.cmp(path, MANUAL_PDF_PATH, shallow=False)
+    )
+    return MANUAL_ACCESS_LEVEL if is_manual else DEFAULT_DOC_ACCESS_LEVEL
 
 
-# --- Modèles (tous à poids ouverts, exécutés localement) ---
-OLLAMA_URL = _env("OLLAMA_URL", "http://localhost:11434")
-LLM_MODEL = _env("LLM_MODEL", "qwen3:8b")
-VLM_MODEL = _env("VLM_MODEL", "qwen2.5vl:3b")
-EMBED_MODEL = _env("EMBED_MODEL", "bge-m3")
-EMBED_DIM = int(_env("EMBED_DIM", "1024"))
-CLIP_MODEL = _env("CLIP_MODEL", "openai/clip-vit-base-patch32")
-CLIP_DIM = int(_env("CLIP_DIM", "512"))
-LLM_NUM_CTX = int(_env("LLM_NUM_CTX", "12288"))
+def ensure_Runtime_dirs() -> None:
+    """Crée les répertoires de travail nécessaires."""
+    for folder in (DATA_DIR, IMAGES_DIR, UPLOADS_DIR, CACHE_DIR, LOGS_DIR):
+        folder.mkdir(parents=True, exist_ok=True)
 
-# --- PostgreSQL / PGVector ---
-PG = {
-    "host": _env("PG_HOST", "127.0.0.1"),
-    "port": _env("PG_PORT", "5433"),
-    "database": _env("PG_DATABASE", "maintidoc"),
-    "user": _env("PG_USER", "maintidoc"),
-    "password": _env("PG_PASSWORD", ""),
-}
-TEXT_TABLE = "maintidoc_text"   # table réelle : data_maintidoc_text
-CLIP_TABLE = "maintidoc_clip"   # table réelle : data_maintidoc_clip
 
-# --- Indexation et recherche ---
-CHUNK_SIZE = int(_env("CHUNK_SIZE", "450"))
-CHUNK_OVERLAP = int(_env("CHUNK_OVERLAP", "60"))
-TOP_K_TEXT = int(_env("TOP_K_TEXT", "5"))
-TOP_K_TABLE = int(_env("TOP_K_TABLE", "2"))
-TOP_K_IMAGE = int(_env("TOP_K_IMAGE", "2"))
-MAX_TOOL_CALLS = int(_env("MAX_TOOL_CALLS", "5"))
-MAX_SOURCE_CHARS = int(_env("MAX_SOURCE_CHARS", "3600"))
-# Plafond cumulé des sources par question : au-delà de la fenêtre du modèle, Ollama tronque
-# sans prévenir. 24 000 caractères représentent environ 6 000 à 8 000 tokens.
-MAX_CONTEXT_CHARS = int(_env("MAX_CONTEXT_CHARS", "24000"))
-MAX_HISTORY_TURNS = int(_env("MAX_HISTORY_TURNS", "3"))
+def validate_access_level(level: str) -> str:
+    """Valide un niveau d'accès parmi ('public', 'technicien', 'responsable')."""
+    normalized = (level or "").strip().lower()
+    if normalized not in ACCESS_RANK:
+        raise ValueError(
+            f"Niveau d'accès invalide : {level!r}. Valeurs autorisées : {ACCESS_LEVELS}."
+        )
+    return normalized
 
-ARTIFACTS_DIR = ROOT / "data" / "artifacts"
-UPLOADS_DIR = ROOT / "data" / "uploads"
+
+def allowed_access_levels(user_level: str) -> list[str]:
+    """Renvoie la liste des niveaux accessibles pour un niveau utilisateur donné."""
+    lvl = validate_access_level(user_level)
+    max_rank = ACCESS_RANK[lvl]
+    return [name for name, rank in ACCESS_RANK.items() if rank <= max_rank]
+
+
+def redact_dsn(dsn: str | None = None) -> str:
+    """Masque tout identifiant/mot de passe d'un DSN (jamais de secret dans les logs ou l'UI)."""
+    raw = dsn or MAINTIDOC_DSN
+    try:
+        parsed = urlparse(raw)
+        host = parsed.hostname or "localhost"
+        port = f":{parsed.port}" if parsed.port else ""
+        netloc = f"***@{host}{port}" if (parsed.username or parsed.password) else f"{host}{port}"
+        return urlunparse((parsed.scheme, netloc, parsed.path, "", "", ""))
+    except Exception:
+        return "<dsn-masque>"

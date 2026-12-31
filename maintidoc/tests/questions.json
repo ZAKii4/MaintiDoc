@@ -1,0 +1,121 @@
+[
+  {
+    "id": "Q01",
+    "category": "texte",
+    "query": "number of attention heads in base model",
+    "expected_page": 5,
+    "expected_pattern": "h = 8"
+  },
+  {
+    "id": "Q02",
+    "category": "texte",
+    "query": "BLEU score English-to-German base model",
+    "expected_page": 8,
+    "expected_pattern": "27\\.3"
+  },
+  {
+    "id": "Q03",
+    "category": "texte",
+    "query": "optimizer used for training",
+    "expected_page": 7,
+    "expected_pattern": "Adam optimizer"
+  },
+  {
+    "id": "Q04",
+    "category": "texte",
+    "query": "dropout rate of the base model",
+    "expected_page": 7,
+    "expected_pattern": "Pdrop = 0\\.1"
+  },
+  {
+    "id": "Q05",
+    "category": "texte",
+    "query": "dimension of the model dmodel",
+    "expected_page": 3,
+    "expected_pattern": "dmodel = 512"
+  },
+  {
+    "id": "Q06",
+    "category": "texte",
+    "query": "inner-layer dimensionality of feed-forward network",
+    "expected_page": 5,
+    "expected_pattern": "2048"
+  },
+  {
+    "id": "Q07",
+    "category": "texte",
+    "query": "number of identical layers in the encoder",
+    "expected_page": 3,
+    "expected_pattern": "stack of N = 6"
+  },
+  {
+    "id": "Q08",
+    "category": "texte",
+    "query": "hardware used for training, number of GPUs",
+    "expected_page": 7,
+    "expected_pattern": "8 NVIDIA P100"
+  },
+  {
+    "id": "Q09",
+    "category": "texte",
+    "query": "warmup steps learning rate schedule",
+    "expected_page": 7,
+    "expected_pattern": "4000"
+  },
+  {
+    "id": "Q10",
+    "category": "texte",
+    "query": "label smoothing value",
+    "expected_page": 8,
+    "expected_pattern": "ls = 0\\.1"
+  },
+  {
+    "id": "Q11",
+    "category": "texte",
+    "query": "positional encoding formula sine cosine",
+    "expected_page": 6,
+    "expected_pattern": "sine and cosine functions"
+  },
+  {
+    "id": "Q12",
+    "category": "texte",
+    "query": "why scale the dot products by square root of dk",
+    "expected_page": 4,
+    "expected_pattern": "extremely small"
+  },
+  {
+    "id": "Q13",
+    "category": "tableau",
+    "query": "Table 1 complexity per layer sequential operations maximum path length",
+    "expected_page": 6,
+    "expected_pattern": "Maximum Path Length|Layer Type"
+  },
+  {
+    "id": "Q14",
+    "category": "tableau",
+    "query": "Table 2 BLEU English-to-French EN-FR Transformer big training cost FLOPs",
+    "expected_page": 8,
+    "expected_pattern": "41\\.0|28\\.4"
+  },
+  {
+    "id": "Q15",
+    "category": "tableau",
+    "query": "Table 3 variations on the Transformer architecture PPL dev base model",
+    "expected_page": 9,
+    "expected_pattern": "4\\.92|25\\.8"
+  },
+  {
+    "id": "Q16",
+    "category": "figure",
+    "query": "Figure 1 diagram of the Transformer model architecture labels Output Probabilities",
+    "expected_page": 3,
+    "expected_pattern": "Figure 1|Output Probabilities"
+  },
+  {
+    "id": "Q17",
+    "category": "figure",
+    "query": "Figure 2 diagram labels MatMul Scale Mask SoftMax Multi-Head Attention",
+    "expected_page": 4,
+    "expected_pattern": "Figure 2|MatMul|SoftMax"
+  }
+]

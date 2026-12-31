@@ -1,0 +1,93 @@
+[
+  {
+    "id": "M01",
+    "category": "texte",
+    "query": "minimum distance between aircraft and a welding operation",
+    "expected_page": 4,
+    "expected_text": "No aircraft are to be within 35 feet of the welding"
+  },
+  {
+    "id": "M02",
+    "category": "texte",
+    "query": "how far to stand back when using a fire extinguisher",
+    "expected_page": 8,
+    "expected_text": "Stand back 8 feet and aim at the base of the fire"
+  },
+  {
+    "id": "M03",
+    "category": "texte",
+    "query": "maximum continuous cranking time of the engine starter",
+    "expected_page": 13,
+    "expected_text": "Do not crank the engine continuously with the starter for more than 1 minute"
+  },
+  {
+    "id": "M04",
+    "category": "texte",
+    "query": "what to do when a turbine engine hot start occurs",
+    "expected_page": 17,
+    "expected_text": "The fuel to the engine must be shut off immediately"
+  },
+  {
+    "id": "M05",
+    "category": "texte",
+    "query": "distance from operating ground radar when fueling an aircraft",
+    "expected_page": 27,
+    "expected_text": "Do not fuel an aircraft within 500 feet of operating ground radar"
+  },
+  {
+    "id": "M06",
+    "category": "texte",
+    "query": "cleaning hands or clothing with compressed air",
+    "expected_page": 2,
+    "expected_text": "Never use compressed air to clean hands or clothing"
+  },
+  {
+    "id": "M07",
+    "category": "tableau",
+    "query": "meaning of a flashing white light signal when taxiing",
+    "expected_page": 21,
+    "expected_text": "Return to starting point"
+  },
+  {
+    "id": "M08",
+    "category": "tableau",
+    "query": "color of aviation gasoline grade 100LL",
+    "expected_page": 26,
+    "expected_text": "100LL"
+  },
+  {
+    "id": "M09",
+    "category": "tableau",
+    "query": "toxicity group of carbon dioxide extinguishing agent",
+    "expected_page": 7,
+    "expected_text": "Gases or vapors much less toxic than Group 4"
+  },
+  {
+    "id": "M10",
+    "category": "figure",
+    "query": "location of tie-down points on the wing, tail and landing gear",
+    "expected_page": 10,
+    "expected_text": "Nose landing gear tiedown loop"
+  },
+  {
+    "id": "M11",
+    "category": "figure",
+    "query": "engine intake and exhaust hazard areas distances",
+    "expected_page": 18,
+    "expected_text": "Engine intake and exhaust hazard areas"
+  },
+  {
+    "id": "M12",
+    "category": "figure",
+    "query": "helicopter hand signals to swing the tail",
+    "expected_page": 23,
+    "expected_text": "Swing tail to right"
+  },
+  {
+    "id": "M13",
+    "category": "texte",
+    "query": "Combien de temps laisser refroidir le démarreur d'un moteur à turbine ?",
+    "expected_page": 13,
+    "expected_text": "Allow a 3- to 5-minute period for cooling the starter"
+  }
+]
