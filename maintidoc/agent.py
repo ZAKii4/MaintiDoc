@@ -15,7 +15,7 @@ from typing import Annotated, Any
 
 from langchain.agents import create_agent
 from langchain.agents.middleware import ModelRequest, ModelResponse, wrap_model_call
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -23,6 +23,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BeforeValidator, Field
 
 from maintidoc import config, retrieval
+from maintidoc.schemas import structure_answer
 
 
 @dataclass
@@ -333,6 +334,42 @@ ABSENCE_PATTERN = re.compile(
 )
 
 
+# Mesuré : consignes et outils font 930 jetons, chaque recherche environ 1 500. Avec 3 recherches,
+# il reste environ 2 000 jetons pour l'historique et la réponse, soit 3 caractères par jeton.
+NUM_CTX = 8192
+MAX_HISTORY_TURNS = 4
+MAX_HISTORY_CHARS = 3500
+
+
+def _trim_history(messages: list[AnyMessage]) -> list[AnyMessage]:
+    """Garde le tour en cours entier et, des tours précédents, la question et la réponse finale.
+
+    Les anciens passages de documents sont retirés : une question de suivi relance une recherche.
+    """
+    starts = [i for i, message in enumerate(messages) if isinstance(message, HumanMessage)]
+    if len(starts) < 2:
+        return messages
+    kept: list[AnyMessage] = []
+    budget = MAX_HISTORY_CHARS
+    for start, end in reversed(list(zip(starts, starts[1:]))[-MAX_HISTORY_TURNS:]):
+        final = messages[end - 1]
+        if not isinstance(final, AIMessage) or final.tool_calls:
+            continue
+        budget -= len(str(messages[start].content)) + len(str(final.content))
+        if budget < 0:
+            break
+        kept = [messages[start], final, *kept]
+    return [*kept, *messages[starts[-1] :]]
+
+
+@wrap_model_call
+def _limit_history(
+    request: ModelRequest, handler: Callable[[ModelRequest], ModelResponse]
+) -> ModelResponse:
+    """Évite de dépasser num_ctx : Ollama couperait sinon le début du prompt sans prévenir."""
+    return handler(request.override(messages=_trim_history(request.messages)))
+
+
 SAME_IMAGE_SCORE = 0.95  # similarité CLIP à partir de laquelle deux images sont la même figure
 
 
@@ -384,13 +421,13 @@ def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> Any:
         base_url=config.OLLAMA_BASE_URL,
         temperature=0,
         reasoning=False,
-        num_ctx=8192,
+        num_ctx=NUM_CTX,
     )
     return create_agent(
         model=llm,
         tools=[search_document, search_figures],
         system_prompt=SYSTEM_PROMPT,
-        middleware=[_require_search],
+        middleware=[_limit_history, _require_search],
         checkpointer=checkpointer if checkpointer is not None else InMemorySaver(),
     )
 
@@ -443,7 +480,7 @@ def ask(
     user_level: str = config.DEFAULT_USER_ACCESS_LEVEL,
     agent_graph: Any = None,
 ) -> dict[str, Any]:
-    """Interroge l'agent MaintiDoc sur un thread_id et renvoie {reponse, appels, sources, figures, duree}."""
+    """Interroge l'agent MaintiDoc sur un thread_id et renvoie {reponse, appels, sources, figures, duree, structure}."""
     lvl = config.validate_access_level(user_level)
     img_str = str(image_path) if image_path else ""
     user_prompt = question.strip()
@@ -534,4 +571,5 @@ def ask(
         "sources": sources,
         "figures": figures,
         "duree": duree,
+        "structure": structure_answer(reponse, sources, absent=reponse == ABSENT_ANSWER),
     }

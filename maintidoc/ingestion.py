@@ -540,6 +540,8 @@ def ingest_pdf(
     for old_png in doc_img_dir.glob("page_*.png"):
         if old_png.name not in kept_images:
             old_png.unlink()
+    if not any(doc_img_dir.iterdir()):
+        doc_img_dir.rmdir()  # document sans figure
 
     _notify(progress_cb, "Indexation terminée.", 1.0)
     return {

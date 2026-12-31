@@ -8,6 +8,7 @@ from langchain.agents.middleware import ModelResponse
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from maintidoc import agent
+from maintidoc.schemas import structure_answer
 
 
 def _run(messages: list, *answers: AIMessage) -> tuple[AIMessage, int]:
@@ -70,3 +71,49 @@ def test_original_caption_is_added_only_for_the_same_image() -> None:
     assert added.endswith("« Figure 1-11. Common tie-down points. » (m.pdf, p. 10)")
     assert agent._add_original_caption("Autre photo.", [{**figure, "score": 0.7}]) == "Autre photo."
     assert agent._add_original_caption("Rien.", []) == "Rien."
+
+
+def _turn(number: int, answer: str = "réponse") -> list:
+    return [
+        HumanMessage(content=f"question {number}"),
+        _search_call(),
+        ToolMessage(content="x" * 5000, tool_call_id="1"),
+        AIMessage(content=f"{answer} {number}"),
+    ]
+
+
+def test_history_keeps_recent_questions_and_answers_without_old_sources() -> None:
+    current = _turn(10)[:3]
+    messages = [m for number in range(10) for m in _turn(number)] + current
+    kept = agent._trim_history(messages)
+    # Le tour en cours est intact, avec ses sources
+    assert kept[-3:] == current
+    # Des tours passés, il reste les 4 derniers, sans appel d'outil ni ancien passage
+    assert [m.content for m in kept[:-3]] == [
+        f"{kind} {number}" for number in (6, 7, 8, 9) for kind in ("question", "réponse")
+    ]
+
+
+def test_history_stays_within_its_budget() -> None:
+    long_answer = "y" * (agent.MAX_HISTORY_CHARS // 2)
+    messages = [m for number in range(5) for m in _turn(number, long_answer)]
+    kept = agent._trim_history([*messages, HumanMessage(content="suite")])
+    assert sum(len(m.content) for m in kept[:-1]) <= agent.MAX_HISTORY_CHARS
+    assert [m.content for m in kept if isinstance(m, HumanMessage)] == ["question 4", "suite"]
+
+
+def test_structured_answer_checks_citations_against_sources() -> None:
+    sources = [{"filename": "mon manuel.pdf", "page": 17}, {"filename": "autre.pdf", "page": 3}]
+
+    good = structure_answer("Couper le carburant (mon manuel.pdf, p. 17). Voir p. 3.", sources)
+    assert [(c.document, c.page, c.verifiee) for c in good.citations] == [
+        ("mon manuel.pdf", 17, True),
+        ("autre.pdf", 3, True),
+    ]
+    assert good.incertitude == "faible"
+    assert structure_answer("Voir p. 17 et p. 99.", sources).incertitude == "moyenne"
+    assert structure_answer("Voir (autre.pdf, p. 17).", sources).incertitude == "élevée"
+    assert structure_answer("Aucune page citée.", sources).incertitude == "élevée"
+    assert structure_answer(agent.ABSENT_ANSWER, [], absent=True).incertitude == "élevée"
+    question = structure_answer("De quel moteur parlez-vous ?", [])
+    assert question.clarification_demandee and not good.clarification_demandee

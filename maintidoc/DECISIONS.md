@@ -52,3 +52,15 @@ PyMuPDF fusionnait les figures 1-5 et 1-6 et collait les colonnes : on ne savait
 Sur le manuel, l'agent a répondu une fois de mémoire, sans chercher. Un middleware impose désormais une recherche, sauf pour une salutation. Une phrase qui dit seulement que l'information est absente devient la phrase officielle. Si l'image fournie est une figure indexée, sa légende d'origine est ajoutée, car la traduction perd le terme exact (« points de fixation » pour *tie-down points*).
 
 Conséquence acceptée : une question de culture générale déclenche aussi une recherche.
+
+## D10. Historique envoyé au LLM
+
+Mesure : les consignes et les outils font 930 jetons, et chaque recherche en ajoute environ 1 500. Sans limite, la fenêtre de 8 192 jetons débordait vers la 6e question, et Ollama coupait alors le début du prompt. Le LLM reçoit maintenant le tour en cours entier et, pour les 4 derniers tours au plus, la question et la réponse (3 500 caractères). Une question de suivi relance donc une recherche.
+
+## D11. Sortie structurée calculée par le code
+
+`ask()` renvoie en plus `structure` (SPEC §8.7). Les citations sont relevées dans la réponse et comparées aux sources, ce qui est vérifiable et n'ajoute aucun appel au LLM. Faire produire ce format par le LLM est prévu à l'étape 2.
+
+## D12. Nettoyage des tests
+
+Une fixture supprime les documents absents avant les tests et indexés par eux, même après un échec. L'article et le manuel restent en base. Huit dossiers d'images vides, créés le 10 décembre par une session antérieure, n'ont pas été supprimés : ils ne sont pas dans la liste autorisée, sont ignorés par git et ne gênent pas.

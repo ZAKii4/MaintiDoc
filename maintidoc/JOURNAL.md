@@ -17,3 +17,9 @@
 - **Fait** : 7 captures refaites avec les deux documents (accueil, indexation, procédure, valeur de tableau, figure, erreur PostgreSQL).
 - **Preuve** : `maintidoc/docs/01` à `07`, ouvertes et vérifiées une par une ; réponses en 16 à 24 s ; suite 32 passed.
 - **Problèmes** : aucun dans l'application. Le modèle fait parfois une faute de français (« le anneau »).
+
+## Tâche 4 : robustesse
+
+- **Fait** : nettoyage automatique des données de test, historique limité, sortie structurée Pydantic, plus de dossier d'images vide.
+- **Preuve** : 36 passed en 298 s ; base, dossiers et journal identiques avant et après la suite ; prompt de 3 001 jetons après 10 tours chargés.
+- **Problèmes** : la suite dure environ 5 minutes, car les tests partagent la base et le LLM et ne peuvent pas tourner en parallèle.
