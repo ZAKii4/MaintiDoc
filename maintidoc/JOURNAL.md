@@ -29,3 +29,9 @@
 - **Fait** : `maintidoc/README.md`, port 5433 et `num_ctx` corrigés dans `SPEC.md`, édition de l'article et section MaintiDoc dans `CONTEXTE_PROJET.md`, chemins personnels retirés des documents.
 - **Preuve** : commandes du README suivies dans un clone neuf, avec un environnement vide : `uv sync`, indexation des 2 PDF, interface en HTTP 200 sur 127.0.0.1 ; suite 36 passed en 313 s.
 - **Problèmes** : `brew install` et `ollama pull` n'ont pas été rejoués, car tout était déjà installé.
+
+## Tâche 6 : rapport et démonstration
+
+- **Fait** : `docs/RAPPORT.md`, `docs/rapport_partie1.pdf` (7 pages), `docs/DEMO.md` ; plan de l'étape 2 (tâche 8) dans `docs/PLAN_ETAPE2.md`.
+- **Preuve** : PDF vérifié page par page ; suite 36 passed in 308.17s.
+- **Problèmes** : la démonstration n'a pas été chronométrée par une personne ; les durées viennent des temps de réponse mesurés.
