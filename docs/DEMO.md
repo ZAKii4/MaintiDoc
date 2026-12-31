@@ -9,7 +9,8 @@ uv run streamlit run maintidoc/app.py --server.address localhost
 ```
 
 1. Ouvre <http://localhost:8501>. La barre latérale doit afficher 2 documents, 152 fragments de texte, 7 tableaux et 32 images.
-2. Pose une question au hasard, pour charger le modèle en mémoire. La première réponse est plus lente.
+2. Vérifie le reranker : `ls models/mmarco-mMiniLMv2`. S'il manque : `uv run python -m maintidoc.reranker`.
+   Pose ensuite une question au hasard, pour charger le modèle en mémoire. La première réponse est plus lente.
 3. Clique sur « Nouvelle conversation ».
 4. Ferme les applications lourdes : `qwen3:8b` a besoin de plusieurs gigaoctets de mémoire.
 5. Prépare la figure 1-11 (points d'amarrage) sur le Bureau :

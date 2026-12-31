@@ -11,7 +11,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from maintidoc import agent
-from maintidoc.schemas import UNVERIFIED, check_citations, structure_answer
+from maintidoc.schemas import UNVERIFIED, check_citations, clean_answer, structure_answer
 
 
 @pytest.fixture(autouse=True)
@@ -367,3 +367,8 @@ def test_first_search_returns_eight_passages_even_for_an_english_query(
     ctx.call_count = 1
     _, results = agent._search_relevant("dimension of each head", None, ctx)
     assert max(asked) >= agent.FIRST_SEARCH_PASSAGES and len(results) == agent.FIRST_SEARCH_PASSAGES
+
+
+def test_citation_format_is_unified_inside_parentheses() -> None:
+    text = clean_answer("N vaut 6 (page 9, tableau 3), d'après a.pdf (page 9). La page 9 le dit.")
+    assert text == "N vaut 6 (p. 9, tableau 3), d'après a.pdf (p. 9). La page 9 le dit."

@@ -52,6 +52,8 @@ def clean_answer(text: str) -> str:
     text = text.replace("</source>", "")
     text = re.sub(r"\(\(([^()]*\.pdf, p\. \d+)\)\)", r"(\1)", text)
     text = re.sub(r"\bReference: (?=\()", "", text)
+    # Une seule forme de citation : « (doc.pdf, page 9, tableau 3) » devient « (doc.pdf, p. 9, tableau 3) »
+    text = re.sub(r"\([^()]*\)", lambda m: re.sub(r"\bpage (?=\d)", "p. ", m[0]), text)
     text = re.sub(r"(?<!\$)\$([^$\n]+)\$(?!\$)", formula, text)
     # Réponse issue de documents non fiables : aucune image distante ne doit être chargée
     return text.replace("![", "[").strip()

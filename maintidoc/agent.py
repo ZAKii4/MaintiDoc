@@ -103,8 +103,9 @@ def _format_source_xml(src_id: str, item: dict[str, Any]) -> str:
 ABSENT_ANSWER: str = "Cette information n'est pas présente dans le document."
 OUT_OF_SCOPE_ANSWER: str = "Cette question sort du périmètre des documents indexés."
 # Meilleur score des recherches en français et en anglais, mesuré sur des questions des deux types.
-# En français seul, les questions dans le périmètre et hors sujet se chevauchent.
-RELEVANT_SCORE = 0.55
+# Chaque modèle a son échelle de scores : le seuil de l'un ne vaut rien pour l'autre (D26).
+RELEVANT_SCORES = {"mxbai-embed-large": 0.55, "bge-m3": 0.45}
+RELEVANT_SCORE = RELEVANT_SCORES.get(config.TEXT_EMBED_MODEL, 0.55)
 # Les scores sont plus hauts en anglais : à 5 passages, un tableau trouvé seulement en français
 # serait perdu. La première recherche en garde 8 ; les suivantes 5, pour rester sous NUM_CTX.
 FIRST_SEARCH_PASSAGES = 8

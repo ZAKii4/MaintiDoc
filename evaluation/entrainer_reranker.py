@@ -45,12 +45,18 @@ def training_groups() -> list[dict]:
     return groups
 
 
+def free_memory() -> None:
+    """Rend au système la mémoire gardée par MPS, sinon le Mac finit par utiliser le disque."""
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
 def main() -> None:
     torch.manual_seed(SEED)
     rng = random.Random(SEED)
     started = time.time()
     groups, validation = training_groups(), synthetic_cases("validation")
-    print(f"{len(groups)} questions d'entraînement, {len(validation)} de validation ({time.time() - started:.0f} s)")
+    print(f"{len(groups)} questions d'entraînement, {len(validation)} de validation ({time.time() - started:.0f} s)", flush=True)
 
     source, target = config.RERANKER_DIRS["initial"], config.RERANKER_DIRS["adapte"]
     tokenizer = AutoTokenizer.from_pretrained(source, local_files_only=True)
@@ -66,35 +72,40 @@ def main() -> None:
 
     best = measure(validation, source)["tout"]
     history = [{"epoque": 0, **best}]
-    print("époque 0 (initial) :", best)
+    print("époque 0 (initial) :", best, flush=True)
+    free_memory()
     saved = False
     for epoch in range(1, EPOCHS + 1):
         model.train()
         rng.shuffle(groups)
         losses = []
         for start in range(0, len(groups), QUESTIONS_PER_STEP):
-            questions, passages = [], []
             batch = groups[start : start + QUESTIONS_PER_STEP]
+            total = 0.0
+            # Une question à la fois, gradients cumulés : même mise à jour, 4 fois moins de mémoire
             for group in batch:
-                wrong = rng.choices(group["faux"], k=NEGATIVES)
-                questions += [group["question"]] * (1 + NEGATIVES)
-                passages += [group["bon"], *wrong]
-            inputs = tokenizer(
-                questions, passages, padding=True, truncation="only_second",
-                max_length=reranker.MAX_TOKENS, return_tensors="pt",
-            ).to(model.device)  # fmt: skip
-            logits = model(**inputs).logits.view(len(batch), 1 + NEGATIVES)
-            # Classer le bon passage en tête, et garder des scores utilisables comme seuil
-            labels = torch.zeros_like(logits)
-            labels[:, 0] = 1.0
-            loss = torch.nn.functional.cross_entropy(logits, labels.argmax(dim=1))
-            loss = loss + torch.nn.functional.binary_cross_entropy_with_logits(logits, labels)
-            loss.backward()
+                passages = [group["bon"], *rng.choices(group["faux"], k=NEGATIVES)]
+                inputs = tokenizer(
+                    [group["question"]] * len(passages), passages, padding=True, truncation="only_second",
+                    max_length=reranker.MAX_TOKENS, pad_to_multiple_of=reranker.PAD_STEP, return_tensors="pt",
+                ).to(model.device)  # fmt: skip
+                logits = model(**inputs).logits.view(1, -1)
+                # Classer le bon passage en tête, et garder des scores utilisables comme seuil
+                labels = torch.zeros_like(logits)
+                labels[:, 0] = 1.0
+                loss = torch.nn.functional.cross_entropy(logits, labels.argmax(dim=1))
+                loss = loss + torch.nn.functional.binary_cross_entropy_with_logits(logits, labels)
+                (loss / len(batch)).backward()
+                total += loss.item() / len(batch)
             torch.nn.utils.clip_grad_norm_(trainable, 1.0)
             optimizer.step()
             scheduler.step()
             optimizer.zero_grad()
-            losses.append(loss.item())
+            losses.append(total)
+            if len(losses) % 20 == 0:
+                free_memory()
+            if len(losses) % 60 == 0:
+                print(f"  étape {len(losses)}, perte {sum(losses[-60:]) / 60:.3f} ({time.time() - started:.0f} s)", flush=True)
         candidate = target.with_name(target.name + ".essai")
         model.save_pretrained(candidate)
         tokenizer.save_pretrained(candidate)

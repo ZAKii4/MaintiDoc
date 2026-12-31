@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from maintidoc import agent, config, photo
 from maintidoc.schemas import structure_answer
@@ -26,18 +26,22 @@ def picture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def _simulate(monkeypatch: pytest.MonkeyPatch, reading: str, clip: float = 0.6, text: float = 0.8) -> None:
+def _simulate(
+    monkeypatch: pytest.MonkeyPatch, reading: str, clip: float = 0.6, text: float = 0.8, legend: str = FIGURE["legende"]
+) -> None:
     monkeypatch.setattr(photo.vision, "ask_vlm_json", lambda *_args: reading)
-    monkeypatch.setattr(photo.retrieval, "search_images", lambda **_kw: [{**FIGURE, "score": clip}])
-    monkeypatch.setattr(photo.retrieval, "search_text", lambda *_args, **_kw: [{"score": text}])
+    monkeypatch.setattr(photo.retrieval, "search_images", lambda **_kw: [{**FIGURE, "score": clip, "legende": legend}])
+    monkeypatch.setattr(photo.retrieval, "search_text", lambda *_args, **_kw: [{"score": text, "filename": "m.pdf", "page": 3, "content": ""}])
 
 
 @pytest.mark.parametrize(
     ("reading", "text", "expected"),
     [
-        ('{"equipment": "", "clarity": "unclear"}', 0.8, "Je ne reconnais pas"),
-        ('{"equipment": "fire extinguisher", "clarity": "partial"}', 0.8, "partielle ou floue"),
-        ('{"equipment": "coffee machine", "clarity": "clear"}', 0.3, "n'en parlent pas"),
+        ('{"equipment": ""}', 0.8, "Je ne reconnais pas"),
+        # Nom faux mais présent dans le manuel : la figure proche (points d'arrimage) le contredit
+        ('{"equipment": "fire extinguisher"}', 0.8, "ne le confirment pas"),
+        ('{"equipment": "aircraft"}', 0.8, "ne le confirment pas"),
+        ('{"equipment": "coffee machine"}', 0.3, "n'en parlent pas"),
         ("réponse illisible", 0.8, "Je ne reconnais pas"),
     ],
 )
@@ -55,12 +59,23 @@ def test_ambiguous_photo_gets_an_explicit_question_without_the_llm(
 
 
 def test_clear_photo_and_known_figure_are_answered(monkeypatch: pytest.MonkeyPatch, picture: Path) -> None:
-    _simulate(monkeypatch, '{"equipment": "fire extinguisher", "clarity": "clear"}')
+    _simulate(monkeypatch, '{"equipment": "fire extinguishers"}', legend="Figure 1-4. Carbon dioxide fire extinguisher.")
     analysis, _ = photo.analyze(picture, relevant_score=0.55)
-    assert (analysis.statut, analysis.equipement) == ("equipement_identifie", "fire extinguisher")
+    assert (analysis.statut, analysis.equipement) == ("equipement_identifie", "fire extinguishers")
     # Même image qu'une figure indexée : le modèle de vision n'est pas consulté
     _simulate(monkeypatch, "jamais lu", clip=0.99)
     assert photo.analyze(picture, relevant_score=0.55)[0].statut == "figure_connue"
+
+
+def test_blurred_photo_is_refused_without_the_vision_model(
+    monkeypatch: pytest.MonkeyPatch, picture: Path
+) -> None:
+    _simulate(monkeypatch, "jamais lu")
+    monkeypatch.setattr(photo.vision, "ask_vlm_json", lambda *_args: pytest.fail("VLM appelé"))
+    with Image.open(picture) as image:
+        image.filter(ImageFilter.GaussianBlur(12)).save(picture)
+    analysis, _ = photo.analyze(picture, relevant_score=0.55)
+    assert analysis.statut == "ambigue" and "trop floue" in analysis.clarification
 
 
 def test_blank_photo_is_refused_before_any_model(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

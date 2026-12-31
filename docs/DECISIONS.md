@@ -139,6 +139,24 @@ Une fixture supprime les documents absents avant les tests et indexés par eux, 
 
 ## D24. Photo ambiguë : le code décide, pas le LLM
 
+- **Règle** : une photo presque unie, floue, non reconnue, absente des documents, ou dont le nom n'est pas confirmé par une figure proche donne une question explicite, sans appel au LLM de réponse.
+- **Première version abandonnée** : `qwen2.5vl:3b` jugeait lui-même la netteté. Il répondait « unclear » même sur une photo nette d'extincteur qu'il nommait bien. L'application demandait donc toujours une précision, et l'évaluation affichait un 12 sur 12 trompeur.
+- **Version retenue** : la netteté est calculée (laplacien : 19 ou plus pour les figures nettes, 2 au plus pour les floues, seuil à 6). Le nom donné par le modèle doit s'accorder avec les figures que CLIP trouve de son côté.
+- **Limite** : un nom faux peut encore passer. Sur 5 figures jamais utilisées pour le réglage, « control panel » a été affirmé à tort.
+
+## D25. Le reranker initial reste le choix par défaut
+
+- **Mesure** : sur les 153 paires synthétiques de test, le modèle adapté passe devant (MRR@10 de 0,879 contre 0,837). Sur les 30 questions écrites à la main, posées en deux langues, il recule (0,868 contre 0,899 ; nDCG@5 de 0,845 contre 0,888).
+- **Chaîne complète, avec traduction** : résultat partagé. L'adapté gagne en français (0,943 contre 0,898), perd en anglais (0,917 contre 0,942), et place 58 questions sur 60 dans le top 5 au lieu de 59.
+- **Choix** : `initial`. Les questions écrites à la main ressemblent plus à l'usage réel, et un gain visible surtout sur des questions écrites par le même LLM peut venir de leur style. Ces écarts portent sur 1 à 3 questions : ils ne prouvent pas une vraie différence.
+- **Conséquence** : le modèle adapté reste disponible avec `MAINTIDOC_RERANKER=adapte`.
+
+## D26. Un seuil de pertinence par modèle d'embedding
+
+- **Mesure** avec bge-m3, sur 89 questions, recherche et reformulation comprises : la question valide la plus faible a 0,468 ; les hors sujet ont 0,494 (« symbole chimique de l'or »), puis 0,436.
+- **Choix** : 0,45 pour bge-m3. Aucune question valide n'est rejetée, 1 hors sujet sur 13 passe : le même qu'avec mxbai, dont le seuil reste à 0,55.
+- **Limite** : le seuil est choisi et mesuré sur les mêmes questions, et la marge est étroite (0,436 à 0,468).
+
 - **Règle** : une photo presque unie, non reconnue, partielle, ou montrant un équipement absent des documents donne une question explicite, sans appel au LLM de réponse.
 - **Limite** : la netteté est jugée par `qwen2.5vl:3b`, un petit modèle qui peut se tromper avec assurance.
 

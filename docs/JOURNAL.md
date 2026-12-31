@@ -75,10 +75,11 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 
 - **Fin de l'étape 1 bis** : PR n° 1 fusionnée, tag `v1` ; PR n° 1 de `rag-multimodal-agentique` fermée sans fusion, branche `maintidoc` conservée.
 
-## Étape 2 : en cours (branche etape2)
+## Étape 2 : multimodalité et reranker (branche etape2)
 
-- **Fait** : analyse de photo (`photo.py`), fusion et reranker (`fusion.py`, `reranker.py`), branchés dans l'agent ; scripts dans `evaluation/`.
-- **Mesures** (`evaluation/resultats/`) : bge-m3 contre mxbai, MRR@10 en français 0,852 contre 0,510 ; figures 0,813 contre 0,523 ; avec le reranker initial, top 5 de 29/30 en français et 30/30 en anglais. La fusion par rang sans reranker est mauvaise pour le texte : elle n'est utilisée que pour les figures.
-- **En cours** : `uv run python -m evaluation.generer_paires` (reprend seul ; état dans `evaluation/donnees/paires_brutes.jsonl`).
-- **Prochaine action** : finir les paires, `uv run python -m evaluation.entrainer_reranker`, `evaluer_reranker`, `evaluer_photos` ; passer `TEXT_EMBED_MODEL` à bge-m3 et régler `RELEVANT_SCORE` ; tests, rapport, PR, tag `v2`.
-- **Étapes 3 et 4** : code écrit et testé avec un LLM simulé (31 tests), gardé sur la branche `etape3` ; dépendances à ajouter : `mcp<2`, `langchain-mcp-adapters`, `fastapi`, `python-multipart`, `python-telegram-bot`.
+- **Fait** : bge-m3, fusion, reranker initial par défaut, reranker adapté, 1 114 paires, seuil par modèle, analyse de photo corrigée, rapport.
+- **Preuve** : `docs/RAPPORT_ETAPE2.md` et `evaluation/resultats/*.json`.
+- **Problèmes** : le premier entraînement a rempli la mémoire et le disque (3,4 Go libres) : gradients cumulés et mémoire MPS limitée. L'analyse de photo demandait toujours une précision : voir D24. Le modèle de vision prend 11 Go : attendre que le disque remonte à 6 Go avant de le relancer.
+- **Tests** : 69 sur 69 en 683 s dans un clone neuf (second passage ; le premier avait 1 échec sur la forme d'une citation).
+- **Prochaine action** : PR, fusion, tag `v2`, puis fusionner `main` dans `etape3`.
+- **Étape 3** : code sur la branche `etape3`, 14 tests avec un LLM simulé et un vrai serveur MCP. L'ébauche de l'étape 4 est dans l'historique de cette branche, au commit `7b801a7`.
