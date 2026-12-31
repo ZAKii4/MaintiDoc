@@ -328,10 +328,22 @@ SEARCH_REMINDER = (
     "You answered without reading the documents. Call `search_document` now with an English query."
 )
 
-# Liste fermée des formulations par lesquelles le modèle dit qu'une information est absente
-ABSENCE_PATTERN = re.compile(
-    r"pas présente|pas mentionnée?|ne figure pas|n['’]est pas indiquée?", flags=re.IGNORECASE
+# Liste fermée des formulations par lesquelles le modèle dit qu'une information est absente.
+# La phrase entière doit correspondre : un sujet, la formule, puis le document où l'on a cherché.
+ABSENCE_SENTENCE = re.compile(
+    r"(?P<subject>[^,;:.!?()]*)\b"
+    r"(?:n['’]est pas (?:présente?|mentionnée?|indiquée?)|ne figure pas)"
+    r" dans (?:les? |ce |ces |l['’])(?:documents?|manuel|sources?|articles?|extraits?|passages?)"
+    r"(?: indexés?| fournis?| fournies?)?\s*[.!]?",
+    flags=re.IGNORECASE,
 )
+# Mots qui montrent que la phrase affirme aussi autre chose
+OTHER_STATEMENT = re.compile(
+    r"\b(?:oui|non|mais|et|car|donc|si|que|lorsque|quand|est|sont|a|ont|faut|doit|doivent|peut)\b",
+    flags=re.IGNORECASE,
+)
+# Numéro qui fait partie d'un nom : Cessna 172, GPT-4, HX-500
+REFERENCE = re.compile(r"\b[A-Z]\w*[ -]?\d[\w-]*")
 
 
 # Mesuré : consignes et outils font 930 jetons, chaque recherche environ 1 500. Avec 3 recherches,
@@ -395,12 +407,17 @@ def _require_search(
 
 
 def _normalize_absence(answer: str, question: str) -> str:
-    """Remplace une phrase qui dit seulement que l'information est absente par la phrase officielle."""
-    numbers = set(re.findall(r"\d+", answer)) - set(re.findall(r"\d+", question))
-    one_sentence = len(re.findall(r"[.!?](?:\s|$)", answer)) <= 1
-    if ABSENCE_PATTERN.search(answer) and one_sentence and not numbers:
-        return ABSENT_ANSWER
-    return answer
+    """Remplace une phrase qui dit seulement que l'information est absente par la phrase officielle.
+
+    Au moindre doute, la réponse est gardée telle quelle : tout chiffre la protège, sauf celui
+    d'une référence reprise de la question (Cessna 172).
+    """
+    match = ABSENCE_SENTENCE.fullmatch(answer.strip())
+    if match is None or OTHER_STATEMENT.search(match["subject"]):
+        return answer
+    asked = set(REFERENCE.findall(question))
+    unexplained = REFERENCE.sub(lambda ref: "" if ref[0] in asked else ref[0], answer)
+    return answer if re.search(r"\d", unexplained) else ABSENT_ANSWER
 
 
 def _add_original_caption(answer: str, figures: list[dict[str, Any]]) -> str:

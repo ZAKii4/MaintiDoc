@@ -132,7 +132,7 @@ Compte environ 5 minutes : les tests utilisent la vraie base et les vrais modèl
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 12 questions sur 12 |
 | Bon passage dans les 5 premiers, article | 16 questions sur 17 |
-| Tests automatiques | 36 réussis sur 36 |
+| Tests automatiques | 38 réussis sur 38 |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Temps de réponse habituel | 15 à 25 s sur un Mac M4 de 16 Go |
 

@@ -64,3 +64,9 @@ Mesure : les consignes et les outils font 930 jetons, et chaque recherche en ajo
 ## D12. Nettoyage des tests
 
 Une fixture supprime les documents absents avant les tests et indexés par eux, même après un échec. L'article et le manuel restent en base. Huit dossiers d'images vides, créés le 10 décembre par une session antérieure, n'ont pas été supprimés : ils ne sont pas dans la liste autorisée, sont ignorés par git et ne gênent pas.
+
+## D13. La phrase d'absence n'écrase plus une réponse utile
+
+- **Défaut trouvé à l'audit** : la règle de D9 ignorait les chiffres déjà présents dans la question. « Oui, la pression est de 3000 PSI, mais la tolérance n'est pas mentionnée » devenait « Cette information n'est pas présente dans le document ».
+- **Correction** : la phrase entière doit être un constat d'absence (un sujet, une formule de la liste fermée, puis le document). Un chiffre protège toujours la réponse, sauf celui d'une référence reprise de la question (Cessna 172, GPT-4).
+- **Limite acceptée** : au moindre doute, la phrase du modèle reste telle quelle, même si elle signale une absence.

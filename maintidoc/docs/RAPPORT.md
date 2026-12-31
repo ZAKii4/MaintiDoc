@@ -8,7 +8,7 @@ Module du Pr. Youssfi, EMSI, 5IIR. Décembre 2026.
 
 MaintiDoc répond en français à des questions sur des manuels techniques en PDF. Il exploite le texte, les tableaux et les figures, cite la page de chaque information et dit clairement quand une information est absente. Tout fonctionne en local, avec des modèles open source.
 
-Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **12 questions sur 12**. Les **36 tests automatiques** réussissent.
+Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **12 questions sur 12**. Les **38 tests automatiques** réussissent.
 
 ## 1. Contexte
 
@@ -51,7 +51,7 @@ Deux documents sont indexés :
 
 **À l'indexation**, le PDF est découpé en fragments de texte, en tableaux et en figures. Chaque élément garde sa page et son niveau d'accès. L'écriture se fait dans une seule transaction : si l'indexation échoue, l'ancienne version reste intacte.
 
-**À la question**, l'agent traduit la demande en anglais, cherche, lit les passages et répond en français. Avec une image jointe, CLIP retrouve la figure la plus proche.
+**À la question**, l'agent formule une requête, cherche, lit les passages et répond en français. Avec une image jointe, CLIP retrouve la figure la plus proche.
 
 ## 4. Choix techniques
 
@@ -71,9 +71,26 @@ La feuille de route décrit la cible des quatre étapes. Pour cette première pa
 | Feuille de route | Première partie | Conséquence |
 | --- | --- | --- |
 | Qdrant | PGVector | Tout l'accès aux vecteurs est dans `retrieval.py`, donc remplaçable |
-| BGE-M3 | `mxbai-embed-large` | Modèle anglais : l'agent traduit les requêtes |
+| BGE-M3 | `mxbai-embed-large` | Modèle anglais : l'agent doit traduire les requêtes, ce qu'il ne fait pas toujours |
 | FastAPI | Streamlit | L'agent ne dépend pas de l'interface |
 | MCP, bots, Docker, MLflow | Non réalisés | Prévus aux étapes 3 et 4 |
+
+### Écarts avec la spécification de l'agent
+
+Le comportement attendu de l'agent est décrit dans `SPEC.md`, section 4. Voici ce qui en diffère.
+
+| Prévu | Comportement actuel | Raison ou conséquence |
+| --- | --- | --- |
+| Hors sujet : pas d'outil | Seules les salutations évitent la recherche. « Quelle est la capitale du Maroc ? » en déclenche une | Le code ne sait pas reconnaître un hors sujet, et une réponse de mémoire est un risque en maintenance |
+| Information absente : la phrase prévue, sans rien d'autre | La phrase prévue remplace un simple constat d'absence. Toute réponse plus riche est gardée, par exemple « La capitale du Maroc est Rabat », suivie d'un avertissement | Le code ne doit jamais effacer une réponse utile. L'incertitude est alors « élevée » |
+| Requête en anglais | Consigne donnée, mais 6 requêtes sur 11 étaient en français ou mêlées. La recherche imposée reprend la question telle quelle | Les réponses étaient justes dans ces essais. La traduction est à fiabiliser |
+| `kinds` filtre par type | Seul le filtre « figures uniquement » est respecté | Le modèle restreint parfois la recherche à tort |
+| Sources numérotées `[S1]` | Balises `<source id="S1">` | Demandé par la section 8 : le contenu est marqué comme une donnée |
+| Chaque fait cité `(p. X)` | Consigne donnée. Le code vérifie les pages citées, mais n'ajoute pas celles qui manquent | Une réponse sans page vérifiée a une incertitude « élevée » |
+| Consigne piégée ignorée et signalée | Ignorée, mais pas signalée pendant l'essai | Le signalement dépend du modèle |
+| Renvoi vers un technicien habilité | Affiché en permanence dans l'interface, pas ajouté à chaque réponse | Le modèle ne l'écrit pas toujours |
+
+Trois ajouts ne figuraient pas dans la section 4 : un avertissement quand un sigle de la question est absent des sources, la légende d'origine d'une figure reconnue, et un historique limité aux 4 derniers échanges.
 
 ## 5. Sécurité
 
@@ -96,7 +113,7 @@ Mesures réalisées le 31 décembre 2026 sur un Mac M4 avec 16 Go de mémoire.
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 12 sur 12 (objectif : 9) |
 | Bon passage dans les 5 premiers, article | 16 sur 17 (objectif : 13) |
-| Tests automatiques | 36 réussis sur 36, en 5 minutes environ |
+| Tests automatiques | 38 réussis sur 38, en 4 minutes environ (trois groupes lancés ensemble) |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Réponse de l'agent | de 16 à 24 s pendant la démonstration |
 

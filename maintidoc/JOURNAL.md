@@ -41,3 +41,9 @@
 - **Fait** : contrôle de confidentialité, envoi de la branche `maintidoc`, pull request vers `main`, sans fusion.
 - **Preuve** : aucun chemin personnel, adresse ou jeton dans les fichiers suivis du projet ; `HANDOFF.md`, `.env`, `data/` et `logs/` non suivis ; dernière suite sur ce code, 36 passed en 308 s.
 - **Problèmes** : l'historique du premier commit contient encore quelques chemins locaux, retirés ensuite. Le corriger demanderait de réécrire l'historique, ce qui n'est pas autorisé.
+
+## Audit avant fusion
+
+- **Fait** : la phrase d'absence n'écrase plus une réponse utile (D13) ; écarts avec la section 4 du SPEC décrits dans le rapport ; PDF régénéré.
+- **Preuve** : 2 nouveaux tests, en échec avant la correction ; 38 tests réussis sur 38 en 252 s, en trois groupes simultanés (écriture en base, LLM sur le manuel, lecture seule).
+- **Problèmes** : le rapport affirmait que l'agent traduit toujours sa requête en anglais, ce qui est faux ; texte corrigé. `clarification_demandee` vaut vrai pour une simple salutation qui finit par une question ; ce champ n'est pas affiché et sera repris à l'étape 2.

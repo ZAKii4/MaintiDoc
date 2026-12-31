@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import product
 from types import SimpleNamespace
 
 from langchain.agents.middleware import ModelResponse
@@ -61,6 +62,48 @@ def test_absence_sentence_is_normalized_without_hiding_an_answer() -> None:
         "Le couple est de 42 Nm, mais la tolérance n'est pas mentionnée.",
         "Il faut couper le carburant (doc.pdf, p. 17). La durée n'est pas mentionnée.",
         "Le couple figure dans le tableau.",
+    ):
+        assert agent._normalize_absence(text, question) == text
+
+
+def test_answer_with_a_number_is_never_overwritten() -> None:
+    """Même si le chiffre est déjà dans la question, ask() rend la réponse du LLM mot pour mot."""
+    question = "La pression du Cessna 172 est-elle de 3000 PSI, page 17 ?"
+    facts = (
+        "Oui, la pression est de 3000 PSI, mais la tolérance",
+        "Oui la pression est de 3000 PSI mais la tolérance",
+        "Le Cessna 172 demande 3000 PSI et la tolérance",
+        "Le Cessna 172 demande une vérification et la tolérance",
+        "La pression de 3000 PSI est correcte (m.pdf, p. 17) ; la tolérance",
+        "La pression est de 3000 PSI. La tolérance",
+        "La tolérance de 3000 PSI",
+    )
+    absences = (
+        "n'est pas présente dans le document",
+        "n'est pas mentionnée dans le manuel",
+        "ne figure pas dans les sources",
+        "n'est pas indiquée dans les documents indexés",
+    )
+    source = {"id": "a", "kind": "texte", "filename": "m.pdf", "page": 17, "score": 0.8}
+    for fact, absence in product(facts, absences):
+        answer = f"{fact} {absence}."
+        messages = [
+            HumanMessage(content=question),
+            _search_call(),
+            ToolMessage(content="source", tool_call_id="1", artifact=[source]),
+            AIMessage(content=answer),
+        ]
+        graph = SimpleNamespace(invoke=lambda *_args, state=messages: {"messages": state})
+        result = agent.ask(question, thread_id="test-regles", agent_graph=graph)
+        assert result["reponse"] == answer
+
+
+def test_facts_worded_like_an_absence_are_kept() -> None:
+    question = "La vanne HX-500 est-elle présente sur ce circuit ?"
+    for text in (
+        "La vanne HX-500 n'est pas présente sur ce circuit.",
+        "Il faut couper le carburant si la flamme n'est pas présente.",
+        "Il faut couper le carburant, mais la durée n'est pas mentionnée dans le manuel.",
     ):
         assert agent._normalize_absence(text, question) == text
 
