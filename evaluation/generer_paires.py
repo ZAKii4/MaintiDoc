@@ -63,6 +63,10 @@ class Batch(BaseModel):
     questions: list[Item]
 
 
+# Les adresses des auteurs, imprimées dans l'article, ne vont pas dans les fichiers suivis
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
 def normalize(text: str) -> str:
     """Compare sans tenir compte des espaces, de la casse, des tirets et de la ponctuation."""
     text = unicodedata.normalize("NFKC", text).lower()
@@ -155,7 +159,8 @@ def verify(passages: list[dict[str, Any]]) -> None:
                         "langue": item["lang"],
                         "question": question,
                         "citation": item["quote"],
-                        **{key: passage[key] for key in ("document", "page", "kind", "passage_id", "passage")},
+                        **{key: passage[key] for key in ("document", "page", "kind", "passage_id")},
+                        "passage": EMAIL.sub("[adresse masquée]", passage["passage"]),
                     }
                 )
     with PAIRS_PATH.open("w", encoding="utf-8") as file:
