@@ -8,7 +8,7 @@ Module du Pr. Youssfi, EMSI, 5IIR. Décembre 2026.
 
 MaintiDoc répond en français à des questions sur des manuels techniques en PDF. Il exploite le texte, les tableaux et les figures, cite la page de chaque information et dit clairement quand une information est absente. Tout fonctionne en local, avec des modèles open source.
 
-Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **13 questions sur 13**. Les **47 tests automatiques** réussissent.
+Les six exigences de l'énoncé sont réalisées. Sur le manuel de maintenance, le bon passage est dans les 5 premiers résultats pour **13 questions sur 13**. Les **51 tests automatiques** réussissent.
 
 ## 1. Contexte
 
@@ -115,7 +115,7 @@ Mesures réalisées le 31 décembre 2026 sur un Mac M4 avec 16 Go de mémoire.
 | --- | --- |
 | Bon passage dans les 5 premiers, manuel | 13 sur 13 (objectif : 10) |
 | Bon passage dans les 5 premiers, article | 16 sur 17 (objectif : 13) |
-| Tests automatiques | 47 réussis sur 47, en 10 minutes environ, avec d'autres applications ouvertes |
+| Tests automatiques | 51 réussis sur 51, en 10 minutes environ, avec d'autres applications ouvertes |
 | Indexation du manuel, sans cache | de 88 à 128 s |
 | Réponse de l'agent | de 16 à 24 s pendant la démonstration ; jusqu'à 70 s quand la mémoire est saturée |
 

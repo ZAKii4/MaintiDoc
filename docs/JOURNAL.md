@@ -70,3 +70,5 @@ Pour reprendre : lire la dernière entrée, sa ligne « Prochaine action », pui
 - **Preuve** : `git merge-base --is-ancestor d9b4642 HEAD` réussi ; indexation du manuel en 162 s sans cache ; manuel 13/13 dans le top 5.
 - **Prochaine action** : suite complète dans un clone neuf, PR vers `main`, fusion, tag `v1`, puis fermer la PR n° 1 de `rag-multimodal-agentique`.
 - **Premier essai en clone neuf** : 49 tests sur 50. `test_memory_followup_dimension_per_head` échouait : la première recherche ne donnait que 5 passages, au lieu de 8, quand le LLM écrivait sa requête en anglais, et la page 5 était au 6e rang. Code corrigé, test sans LLM ajouté, question réussie 3 fois sur 3.
+- **Second essai en clone neuf** : 51 tests réussis sur 51 en 606 s (16 écriture et agent, 27 lecture, 8 agent sur le manuel) ; interface en HTTP 200.
+- **Prochaine action** : fusion, tag `v1`, fermeture de l'ancienne PR, puis mesures de l'étape 2.
