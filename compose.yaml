@@ -1,0 +1,92 @@
+# Ollama reste sur la machine hôte (accès au GPU) : http://host.docker.internal:11434
+# Usage : docker compose up --build ; le bot : docker compose --profile bot up --build
+name: maintidoc
+
+x-python: &python
+  build: .
+  image: maintidoc:local
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app-env: &app-env
+  MAINTIDOC_DSN: postgresql://maintidoc:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manque dans .env}@postgres:5432/maintidoc
+  MAINTIDOC_OLLAMA_URL: http://host.docker.internal:11434
+  MAINTENANCE_MCP_URL: http://mcp:8765/mcp
+  MAINTIDOC_SECRET: ${MAINTIDOC_SECRET:?MAINTIDOC_SECRET manque dans .env}
+  MAINTIDOC_RERANKER: ${MAINTIDOC_RERANKER:-initial}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: maintidoc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manque dans .env}
+      POSTGRES_DB: maintidoc
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maintidoc -d maintidoc"]
+      interval: 5s
+      retries: 12
+
+  mcp:
+    <<: *python
+    command: python -m maintenance.serveur
+    environment:
+      MAINTENANCE_HOST: 0.0.0.0
+      MAINTENANCE_PORT: "8765"
+      MAINTENANCE_MCP_URL: http://mcp:8765/mcp
+      MAINTIDOC_SECRET: ${MAINTIDOC_SECRET:?MAINTIDOC_SECRET manque dans .env}
+    volumes: [demo:/app/data_demo]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8765), 3)"]
+      interval: 10s
+      retries: 6
+
+  api:
+    <<: *python
+    command: uvicorn maintidoc.api:app --host 0.0.0.0 --port 8800
+    environment:
+      <<: *app-env
+      API_USER_KEYS: ${API_USER_KEYS:-}
+      BOT_SERVICE_KEY: ${BOT_SERVICE_KEY:-}
+      TELEGRAM_USERS: ${TELEGRAM_USERS:-}
+    ports: ["127.0.0.1:8800:8800"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: [&data data:/app/maintidoc/data, &cache cache:/home/maintidoc/.cache, &models ./models:/app/models:ro]
+    depends_on: &ready
+      postgres: {condition: service_healthy}
+      mcp: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8800/health', timeout=3)"]
+      interval: 10s
+      start_period: 60s
+      retries: 6
+
+  streamlit:
+    <<: *python
+    command: streamlit run maintidoc/app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    environment: *app-env
+    ports: ["127.0.0.1:8501:8501"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: [*data, *cache, *models]
+    depends_on: *ready
+
+  bot:
+    <<: *python
+    profiles: [bot]
+    command: python -m maintidoc.bot
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      BOT_SERVICE_KEY: ${BOT_SERVICE_KEY:-}
+      MAINTIDOC_API_URL: http://api:8800
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  postgres:
+  data:
+  demo:
+  cache:
