@@ -11,3 +11,9 @@
 - **Fait** : chapitre 1 extrait et indexé en accès technicien (28 pages, 110 fragments, 4 tableaux, 29 figures, 29 descriptions), filtre d'images, manuel par défaut, 16 nouveaux tests.
 - **Preuve** : 32 passed en 267 s ; benchmark du manuel 12/12, benchmark de l'article 16/17 ; ingestion en 87,8 s sans cache VLM ; aucun résultat du manuel pour un utilisateur public.
 - **Problèmes** : corrigés, tableau 1-5 aux colonnes collées, chiffres inventés par le VLM, agent répondant sans chercher. Restants, descriptions de photos parfois fausses (tracteur p. 20 vu comme une tondeuse, groupe de démarrage p. 25 vu comme une petite voiture) ; la légende exacte est toujours indexée à côté.
+
+## Tâche 3 : démonstration sur le manuel
+
+- **Fait** : 7 captures refaites avec les deux documents (accueil, indexation, procédure, valeur de tableau, figure, erreur PostgreSQL).
+- **Preuve** : `maintidoc/docs/01` à `07`, ouvertes et vérifiées une par une ; réponses en 16 à 24 s ; suite 32 passed.
+- **Problèmes** : aucun dans l'application. Le modèle fait parfois une faute de français (« le anneau »).
