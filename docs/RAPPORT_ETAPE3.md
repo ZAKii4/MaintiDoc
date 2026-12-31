@@ -67,9 +67,16 @@ RESULTAT_TESTS
 | Jeton rejoué refusé | `test_replayed_token_is_refused_and_gives_the_existing_ticket` |
 | Contenu modifié refusé | `test_content_changed_after_approval_is_refused`, `test_approval_is_bound_to_the_user_and_to_the_content` |
 | Utilisateur non autorisé bloqué | `test_users_without_the_right_are_blocked`, `test_unauthorized_user_is_blocked_before_any_draft` |
+| Boutons de l'interface | `test_ticket_is_created_only_after_the_approve_button`, `test_cancel_button_and_forbidden_user_create_nothing` |
 | Démonstration complète | `test_full_demo_light_history_draft_approval_ticket` |
 
 Dans ces tests, le LLM et la recherche sont simulés. Le serveur MCP, la base et les jetons sont réels.
+
+**Essai avec les vrais modèles** : brouillon prêt en 23,6 s, 0 ticket avant l'approbation, 1 après. Texte produit par `qwen3:8b` :
+
+> Le voyant orange du GH-03 est actuellement allumé. Le 2026-03-12, le voyant orange s'est allumé en raison d'un filtre hydraulique colmaté, puisque le filtre a été remplacé et le voyant s'est éteint. Le 2026-11-18, le voyant orange était intermittent au démarrage, après avoir nettoyé le connecteur du capteur. Vérifier le connecteur du capteur et le filtre hydraulique selon les instructions du manuel.
+
+Les faits et les dates sont justes, mais les liens logiques sont maladroits (« après avoir nettoyé » inverse l'ordre des faits) : la relecture humaine est utile.
 
 ## 6. Limites
 
